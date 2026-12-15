@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="数电私教" />
+  <title>数电交互动画私教 · 康华光第6版</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="icon-btn mobile-only" aria-label="打开课程目录">☰</button>
+      <a href="#overview" class="brand" id="brand-link">
+        <span class="brand-badge">数电</span>
+        <span class="brand-title">康华光第6版 · 交互私教</span>
+      </a>
+    </div>
+    <nav class="topbar-nav" aria-label="快捷入口">
+      <button class="nav-pill" data-route="overview">总览</button>
+      <button class="nav-pill nav-core" data-route="core">🔥 考试核心</button>
+      <button class="nav-pill" data-route="mistakes">📌 错题本 <span id="mistake-count-badge" class="pill-count">0</span></button>
+      <button class="nav-pill" data-route="cheatsheet">🚨 规范速查</button>
+      <button id="theme-toggle" class="icon-btn" aria-label="切换深浅色主题" title="切换深/浅色">🌙</button>
+    </nav>
+  </header>
+
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" aria-label="课程目录">
+      <div class="sidebar-head">
+        <div class="progress-row">
+          <span class="muted">学习进度</span>
+          <strong id="sidebar-progress-text">0 / 12 讲</strong>
+        </div>
+        <div class="progress-track">
+          <div id="sidebar-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div class="filter-row">
+          <button class="filter-btn active" data-filter="all">全部 12 讲</button>
+          <button class="filter-btn" data-filter="core">🔥 Ch4 &amp; Ch6 核心</button>
+        </div>
+        <input id="lecture-search" class="search-input" type="search" placeholder="搜索章节/芯片如 74161、卡诺图..." />
+      </div>
+      <div id="sidebar-list" class="sidebar-list"></div>
+    </aside>
+
+    <main id="main-content" class="main-content">
+      <div class="loading-box">正在加载课程数据...</div>
+    </main>
+  </div>
+
+  <footer id="mobile-footer" class="mobile-footer">
+    <button id="footer-prev" class="btn btn-sec">← 上一讲</button>
+    <button id="footer-toc" class="btn btn-sec">☰ 目录</button>
+    <button id="footer-next" class="btn btn-primary">下一讲 →</button>
+  </footer>
+
+  <script src="js/data-part1.js"></script>
+  <script src="js/data-part2.js"></script>
+  <script src="js/data-part3.js"></script>
+  <script src="js/widgets-part1.js"></script>
+  <script src="js/widgets-part2.js"></script>
+  <script src="js/widgets-part3.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
