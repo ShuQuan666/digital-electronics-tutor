@@ -393,6 +393,65 @@ ul.clean-list li { margin-bottom: 6px; }
   font-size: 13px;
 }
 
+/* Comprehensive Big Problems */
+.big-problem-card {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--bg);
+  margin-bottom: 14px;
+}
+.big-problem-card.is-core-bp { border-left-color: var(--core); }
+.bp-stem {
+  margin: 8px 0 10px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.bp-diagram {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+.bp-hint {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  border-left: 3px solid var(--warning);
+  font-size: 13px;
+}
+.bp-steps {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bp-step {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.bp-step-title {
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.bp-rubric {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--success-soft);
+  border-left: 3px solid var(--success);
+  font-size: 13px;
+}
+
 /* Mobile footer & responsive */
 .mobile-footer {
   display: none;

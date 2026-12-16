@@ -209,6 +209,33 @@ window.LECTURES.push(
         explain: "A'→0，B→1，C→1，二进制 011 等于十进制 3，即 m₃。",
         hook: "原变量取1、反变量取0，读二进制数就是最小项编号。"
       }
+    ],
+    bigProblems: [
+      {
+        title: "大题 1：逻辑代数综合化简 + 求反函数与对偶式",
+        type: "计算大题 · 8~10分",
+        stem: "已知逻辑函数 <code>L(A,B,C,D) = (A·B + C·D)' · (A' + B + C'D')</code>（或先化简再求反）：<br>（1）用逻辑代数公式法将其化简为<strong>最简与或式</strong>；<br>（2）写出最简式 <code>L</code> 的<strong>反函数 <code>L'</code></strong> 与<strong>对偶式 <code>L*</code></strong>。",
+        hint: "先对 (AB + CD)' 连续使用两次德摩根定律拆开长横线，再与后面的括号逐项相乘，善用互补律 A·A' = 0 和吸收律 A + AB = A。",
+        steps: [
+          { t: "第 1 步：用德摩根定理拆开 (AB + CD)'", body: "<code>(AB + CD)' = (AB)' · (CD)' = (A' + B')(C' + D')</code>" },
+          { t: "第 2 步：展开括号并合并", body: "<code>(A' + B')(C' + D') = A'C' + A'D' + B'C' + B'D'</code>；再乘以 <code>(A' + B + C'D')</code>：<br>注意到其中 <code>A'C'·A' = A'C'</code>，而 <code>B'C'·B = 0</code>、<code>B'D'·B = 0</code>……直接逐项分配并消去含互补因子的项：<br>• 用吸收律先化简 <code>(A'+B')(A'+B+C'D') = A' + B'C'D'</code>（因为 <code>(X+Y)(X+Z)=X+YZ</code>，令 <code>X=A', Y=B', Z=B+C'D'</code>，得 <code>A' + B'(B+C'D') = A' + B'C'D'</code>）。" },
+          { t: "第 3 步：再乘以 (C' + D') 得最简与或式", body: "<code>L = (A' + B'C'D')(C' + D') = A'C' + A'D' + B'C'D' + B'C'D' = A'C' + A'D' + B'C'D'</code>（已无冗余项，3 个乘积项即最简与或式）。" },
+          { t: "第 4 步：求反函数 L' 与对偶式 L*", body: "以最简式 <code>L = A'C' + A'D' + B'C'D'</code> 为准：<br>• <strong>反函数</strong> <code>L' = (A + C)(A + D)(B + C + D) = (A + CD)(B + C + D)</code><br>• <strong>对偶式</strong>（只变符号 <code>·↔+</code>，原反变量不变）：<code>L* = (A'+C')(A'+D')(B'+C'+D')</code>" }
+        ],
+        rubric: "🎯 阅卷采分点：正确使用 (X+Y)(X+Z)=X+YZ 可秒杀半页展开；求 L' 与 L* 时，切记给原来相乘的因子加上括号再变号！"
+      },
+      {
+        title: "大题 2：代数展开求标准最小项之和（Σm）与最大项之积（ΠM）",
+        type: "计算大题 · 8分",
+        stem: "已知 3 变量逻辑函数 <code>L(A,B,C) = A·B' + B·C + A'·C'</code>，请将其分别化为：<br>（1）标准与或式（最小项之和 <code>Σm</code> 形式）；<br>（2）标准或与式（最大项之积 <code>ΠM</code> 形式）。",
+        hint: "哪一项缺哪个变量，就乘以 (X + X') 把它补全成 3 变量最小项；求出 Σm 之后，0~7 中剩下的编号就是 ΠM！",
+        steps: [
+          { t: "第 1 步：配项法补全缺变量", body: "• <code>AB' = AB'(C + C') = AB'C + AB'C' = m₅ + m₄</code><br>• <code>BC = (A + A')BC = ABC + A'BC = m₇ + m₃</code><br>• <code>A'C' = A'(B + B')C' = A'BC' + A'B'C' = m₂ + m₀</code>" },
+          { t: "第 2 步：合并去重写出 Σm", body: "<code>L(A,B,C) = Σm(0, 2, 3, 4, 5, 7)</code>" },
+          { t: "第 3 步：利用互补编号写出 ΠM", body: "3 变量全部 8 个编号为 <code>0~7</code>，未在 Σm 中出现的编号是 <code>1</code> 和 <code>6</code>，因此：<br><code>L(A,B,C) = ΠM(1, 6) = (A + B + C')(A' + B' + C)</code>" }
+        ],
+        rubric: "🎯 避坑点：最大项编号中「0 对应原变量、1 对应反变量」（与最小项刚好相反！如 M₁=001 写成 A+B+C'）。"
+      }
     ]
   },
   {
@@ -272,6 +299,44 @@ window.LECTURES.push(
         answer: 2,
         explain: "无关项能帮 1 扩圈就当 1，否则当 0 弃置；画全 × 圈会增加多余硬件。",
         hook: "无关项口诀：帮 1 扩圈才借用，纯 × 空圈坚决不画。"
+      }
+    ],
+    bigProblems: [
+      {
+        title: "大题 1：含四角相邻与最简多解的四变量卡诺图化简",
+        type: "画图化简大题 · 10分",
+        stem: "用卡诺图将逻辑函数 <code>L(A,B,C,D) = Σm(0, 2, 5, 7, 8, 10, 13, 15)</code> 化简为<strong>最简与或式</strong>，并进一步变换为<strong>全与非门表达式</strong>。",
+        diagram: `<svg width="260" height="168" viewBox="0 0 260 168" style="display:block;margin:0 auto;" class="mono">
+          <rect x="64" y="28" width="180" height="128" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+          <line x1="64" y1="60" x2="244" y2="60" stroke="var(--border)"/><line x1="64" y1="92" x2="244" y2="92" stroke="var(--border)"/><line x1="64" y1="124" x2="244" y2="124" stroke="var(--border)"/>
+          <line x1="109" y1="28" x2="109" y2="156" stroke="var(--border)"/><line x1="154" y1="28" x2="154" y2="156" stroke="var(--border)"/><line x1="199" y1="28" x2="199" y2="156" stroke="var(--border)"/>
+          <text x="12" y="22" fill="var(--muted)" font-size="11">AB\\CD</text>
+          <text x="86" y="20" text-anchor="middle" fill="var(--muted)" font-size="12">00</text><text x="131" y="20" text-anchor="middle" fill="var(--muted)" font-size="12">01</text><text x="176" y="20" text-anchor="middle" fill="var(--muted)" font-size="12">11</text><text x="221" y="20" text-anchor="middle" fill="var(--muted)" font-size="12">10</text>
+          <text x="48" y="48" text-anchor="end" fill="var(--muted)" font-size="12">00</text><text x="48" y="80" text-anchor="end" fill="var(--muted)" font-size="12">01</text><text x="48" y="112" text-anchor="end" fill="var(--muted)" font-size="12">11</text><text x="48" y="144" text-anchor="end" fill="var(--muted)" font-size="12">10</text>
+          <text x="86" y="49" text-anchor="middle" fill="var(--primary)" font-size="14" font-weight="800">1</text><text x="131" y="49" text-anchor="middle" fill="var(--muted)" font-size="13">0</text><text x="176" y="49" text-anchor="middle" fill="var(--muted)" font-size="13">0</text><text x="221" y="49" text-anchor="middle" fill="var(--primary)" font-size="14" font-weight="800">1</text>
+          <text x="86" y="81" text-anchor="middle" fill="var(--muted)" font-size="13">0</text><text x="131" y="81" text-anchor="middle" fill="var(--success)" font-size="14" font-weight="800">1</text><text x="176" y="81" text-anchor="middle" fill="var(--success)" font-size="14" font-weight="800">1</text><text x="221" y="81" text-anchor="middle" fill="var(--muted)" font-size="13">0</text>
+          <text x="86" y="113" text-anchor="middle" fill="var(--muted)" font-size="13">0</text><text x="131" y="113" text-anchor="middle" fill="var(--success)" font-size="14" font-weight="800">1</text><text x="176" y="113" text-anchor="middle" fill="var(--success)" font-size="14" font-weight="800">1</text><text x="221" y="113" text-anchor="middle" fill="var(--muted)" font-size="13">0</text>
+          <text x="86" y="145" text-anchor="middle" fill="var(--primary)" font-size="14" font-weight="800">1</text><text x="131" y="145" text-anchor="middle" fill="var(--muted)" font-size="13">0</text><text x="176" y="145" text-anchor="middle" fill="var(--muted)" font-size="13">0</text><text x="221" y="145" text-anchor="middle" fill="var(--primary)" font-size="14" font-weight="800">1</text>
+        </svg>`,
+        hint: "盯住正中间的 4 个 1，和四个最外角上的 4 个 1（m₀, m₂, m₈, m₁₀）！",
+        steps: [
+          { t: "第 1 步：画正中间 4 格圈", body: "中间两行（AB=01, 11 → 公共不变 <code>B=1</code>）与中间两列（CD=01, 11 → 公共不变 <code>D=1</code>）交汇出 4 格大圈 <code>m₅, m₇, m₁₃, m₁₅</code>，对应乘积项：<strong><code>BD</code></strong>。" },
+          { t: "第 2 步：画四个角落 4 格卷绕圈", body: "四个角 <code>m₀(0000), m₂(0010), m₈(1000), m₁₀(1010)</code> 上下左右全相邻！公共不变变量为 <code>B=0, D=0</code>，对应乘积项：<strong><code>B'D'</code></strong>。" },
+          { t: "第 3 步：写出最简与或式 & 全与非门式", body: "• 最简与或式：<strong><code>L = BD + B'D'</code></strong>（其实就是 B ⊙ D 同或功能！）<br>• 全与非门形式：<strong><code>L = ((BD)' · (B'D')')'</code></strong>" }
+        ],
+        rubric: "🎯 采分点：四角漏圈只能写出 2 个 2 格圈（多一个变量直接扣 4 分）；画图务必写清楚行/列格雷码 00-01-11-10。"
+      },
+      {
+        title: "大题 2：含约束无关项（8421 BCD 码整除 3 判别）化简大题",
+        type: "画图设计大题 · 12分",
+        stem: "设计一个判别电路，输入 <code>A, B, C, D</code> 为一位 8421 BCD 码（0~9）。当输入十进制数<strong>能被 3 整除（0 除外，即 3, 6, 9）</strong>时输出 <code>L = 1</code>，其余合法输入输出 <code>0</code>；非法码作为无关项。用卡诺图求出最简与或式。",
+        hint: "有效 1 只有 m₃, m₆, m₉；10~15 全部填 ×！看看哪些 × 能帮 m₃, m₆, m₉ 扩成 2 格或 4 格大圈。",
+        steps: [
+          { t: "第 1 步：列出最小项与无关项", body: "• <code>L = Σm(3, 6, 9) + Σd(10, 11, 12, 13, 14, 15)</code>（1010~1111 为 8421 BCD 非法码）。" },
+          { t: "第 2 步：填卡诺图并借用 × 扩圈", body: "• <code>m₃(0011)</code> 与下面的 <code>m₁₁(1011, ×)</code> 在第 4 行第 3 列上下卷绕相邻 → 圈 2 格得 <strong><code>B'CD</code></strong>；<br>• <code>m₆(0110)</code> 与下面的 <code>m₁₄(1110, ×)</code> 相邻 → 圈 2 格得 <strong><code>BCD'</code></strong>；<br>• <code>m₉(1001)</code> 与左侧 <code>m₁₁(1011, ×)</code>、上方邻列 <code>m₁₃(1101, ×), m₁₅(1111, ×)</code> 合成一个 <strong>4 格大圈</strong> → 公共变量 <code>A=1, D=1</code>，得 <strong><code>AD</code></strong>！" },
+          { t: "第 3 步：写出最简结果（检验无纯 × 圈）", body: "<strong><code>L = AD + B'CD + BCD'</code></strong>（若把 m₉ 仅与 m₁₁ 圈 2 格则多变量，借 m₁₃, m₁₅ 成 4 格 AD 最省门！）。" }
+        ],
+        rubric: "🎯 阅卷采分点：8421 BCD 题一定要标明 Σd(10~15)；m₉ 借用三个无关项扩成 4 格大圈 AD 是拉分关键！"
       }
     ]
   }

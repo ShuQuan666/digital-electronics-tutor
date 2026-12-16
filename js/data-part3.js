@@ -65,6 +65,56 @@ window.LECTURES.push(
         explain: "所有触发器共用同一个公共时钟 CP 的是同步时序电路；各触发器 CP 来自不同信号（如前级输出）的是异步时序电路。",
         hook: "同步看 CP：所有小钟听同一把发令枪。"
       }
+    ],
+    bigProblems: [
+      {
+        title: "🔥 大题 1（同步分析）：D 触发器同步时序电路 5 步分析 + 自启动验证",
+        type: "时序分析压轴大题 · 15分",
+        stem: "已知某同步时序逻辑电路由 3 个上升沿触发的 D 触发器（FF₂, FF₁, FF₀，共用同一时钟 CP）组成，驱动方程如下：<br>• <code>D₂ = Q₁ · Q₀</code><br>• <code>D₁ = Q₁ ⊕ Q₀</code><br>• <code>D₀ = Q₂' · Q₀'</code><br>输出方程为进位信号 <code>Z = Q₂ · Q₀'</code>（高电平有效）。<br>请按标准 5 步法写出状态方程、全状态转换表（含所有 8 个状态）、判断电路功能，并<strong>严格检查能否自启动</strong>！",
+        hint: "D 触发器最简单：Q⁺ = D！注意一定要把 000~111 全部 8 个状态算完，不要算到 100 就停了！",
+        steps: [
+          { t: "第 1 步：写驱动方程与状态方程", body: "因为 D 触发器特性方程为 <code>Q<sup>n+1</sup> = D</code>，直接代入得状态方程：<br>• <code>Q₂<sup>n+1</sup> = Q₁Q₀</code><br>• <code>Q₁<sup>n+1</sup> = Q₁ ⊕ Q₀</code><br>• <code>Q₀<sup>n+1</sup> = Q₂'Q₀'</code><br>• 输出：<code>Z = Q₂Q₀'</code>" },
+          { t: "第 2 步：列全状态转换表（必须写齐 000~111 共 8 个状态！）", body: "代入 <code>Q₂Q₁Q₀</code> 计算次态 <code>Q₂⁺Q₁⁺Q₀⁺</code>：<br>• <code>000 → 001 (Z=0)</code><br>• <code>001 → 010 (Z=0)</code><br>• <code>010 → 011 (Z=0)</code><br>• <code>011 → 100 (Z=0)</code><br>• <code>100 → 000 (Z=1)</code><br>• <code>101 → 010</code>（无效态）<br>• <code>110 → 001</code>（无效态）<br>• <code>111 → 100</code>（无效态，Q₂⁺=1·1=1, Q₁⁺=1⊕1=0, Q₀⁺=0·0=0）" },
+          { t: "第 3 步：判功能 + 检查自启动（必拿满分句）", body: "• <strong>逻辑功能</strong>：这是一个<strong>带进位输出 Z 的同步五进制（模5）加法计数器</strong>（按 8421 BCD 码 000~100 循环，在 100 时输出进位信号 Z=1）。<br>• <strong>自启动检查</strong>：所有无效状态 <code>101→010</code>、<code>110→001</code>、<code>111→100</code> 经 1 个 CP 后全部进入有效主循环 <code>000→001→010→011→100→000</code>，故<strong>能自启动</strong>！" }
+        ],
+        rubric: "🎯 阅卷采分点：111 的次态很容易错算成 000（实际上 Q₂⁺=Q₁Q₀=1·1=1，次态是 100），但 100 本身就在主循环里，依然能自启动！"
+      },
+      {
+        title: "🔥 大题 2（JK 同步分析）：带控制/输出的两位 JK 同步时序电路分析",
+        type: "时序分析大题 · 12分",
+        stem: "已知某同步时序电路采用两个下降沿 JK 触发器 FF₁, FF₀（共用时钟 CP），其驱动方程与输出方程为：<br>• <code>J₀ = Q₁'</code>，<code>K₀ = 1</code><br>• <code>J₁ = Q₀</code>，<code>K₁ = Q₁</code><br>• <code>Z = Q₁ · Q₀'</code><br>试分析该电路是几进制计数器，是否能自启动？",
+        hint: "把驱动方程代入 JK 特性方程 Qⁿ⁺¹ = J(Qⁿ)' + K'Qⁿ（注意先看 K₁=Q₁ 时 K₁'Q₁ = Q₁'Q₁ = 0！）",
+        steps: [
+          { t: "第 1 步：代入 JK 特性方程求状态方程", body: "• <code>Q₀<sup>n+1</sup> = J₀Q₀' + K₀'Q₀ = Q₁'Q₀' + 0·Q₀ = Q₁'Q₀'</code><br>• <code>Q₁<sup>n+1</sup> = J₁Q₁' + K₁'Q₁ = Q₀Q₁' + Q₁'Q₁ = Q₁'Q₀</code>" },
+          { t: "第 2 步：计算全部 4 个状态 (Q₁Q₀)", body: "• <code>00 → Q₁⁺=0, Q₀⁺=1 → 01 (Z=0)</code><br>• <code>01 → Q₁⁺=1, Q₀⁺=0 → 10 (Z=0)</code><br>• <code>10 → Q₁⁺=0, Q₀⁺=0 → 00 (Z=1)</code><br>• <code>11 → Q₁⁺=0, Q₀⁺=0 → 00 (Z=0)</code>" },
+          { t: "第 3 步：归纳结论", body: "• 主循环为 <code>00 → 01 → 10 → 00</code>（状态 10 时 Z=1），是<strong>同步三进制（模3）加法计数器</strong>。<br>• 无效态 <code>11 → 00</code>，1 拍回到主循环，因此<strong>能自启动</strong>。" }
+        ],
+        rubric: "🎯 采分点：J₁=Q₀, K₁=Q₁ 化简时 K₁'Q₁=0 是关键一步，直接算出全部 4 行状态转换表即可稳拿满分。"
+      },
+      {
+        title: "🔥 大题 3（同步设计）：用 JK 触发器设计指定奇/偶序列计数器（含自启动）",
+        type: "时序设计压轴大题 · 15分",
+        stem: "试用<strong>边沿 JK 触发器</strong>设计一个同步时序电路，实现 3 位奇偶跳变循环：<code>000 → 010 → 100 → 110 → 001 → 000</code>（循环模 5），并确保电路<strong>能够自启动</strong>。",
+        hint: "先画 3 位状态转移表，剩下的 3 个无效态 (011, 101, 111) 在填卡诺图时先标为无关项 ×，求出最简驱动方程后再反代检查这 3 个无效态会不会掉进死循环！",
+        steps: [
+          { t: "第 1 步：确定触发器个数与有效状态表", body: "5 个状态需 <code>3 个 JK 触发器</code>（Q₂, Q₁, Q₀）。有效次态映射：<br>000→010，010→100，100→110，110→001，001→000；其余 011, 101, 111 暂作无关项 <code>×</code>。" },
+          { t: "第 2 步：查 JK 激励表填卡诺图求最简驱动方程", body: "根据 <code>0→0 (0,×)</code>、<code>0→1 (1,×)</code>、<code>1→0 (×,1)</code>、<code>1→1 (×,0)</code>：<br>• 对 <code>Q₂</code>：000(0→0), 010(0→1), 100(1→1), 110(1→0), 001(0→0) → 可化简得 <strong><code>J₂ = Q₁</code>，<code>K₂ = Q₁</code></strong>（有效态中 110→0 且 010→1）；<br>• 对 <code>Q₁</code>：000(0→1), 010(1→0), 100(0→1), 110(1→0), 001(0→0) → <strong><code>J₁ = Q₀'</code>，<code>K₁ = 1</code></strong>；<br>• 对 <code>Q₀</code>：000(0→0), 010(0→0), 100(0→0), 110(0→1), 001(1→0) → <strong><code>J₀ = Q₂Q₁</code>，<code>K₀ = 1</code></strong>。" },
+          { t: "第 3 步：必考动作——反代验证 3 个无效态能否自启动！", body: "把 <code>011, 101, 111</code> 代回求得的方程：<br>• <code>011</code>：J₂=K₂=1→1；J₁=0,K₁=1→0；J₀=0,K₀=1→0 → 次态 <code>100</code>（进主循环！）<br>• <code>101</code>：J₂=K₂=0→1；J₁=0,K₁=1→0；J₀=0,K₀=1→0 → 次态 <code>100</code>（进主循环！）<br>• <code>111</code>：J₂=K₂=1→0；J₁=0,K₁=1→0；J₀=1,K₀=1→0 → 次态 <code>000</code>（进主循环！）<br>✅ 三个无效态 1 拍全部归队，<strong>能自启动</strong>！电路设计合格。" }
+        ],
+        rubric: "🎯 阅卷最高分关键：利用无效态作 × 化简出最简电路后，**一定要把无效态再代回验证自启动**！万一发现某无效态自循环，修改某个无关项为 0 或 1 即可修正。"
+      },
+      {
+        title: "🔥 大题 4（异步分析）：3 位下降沿 JK 异步二进制减法计数器分析",
+        type: "异步时序大题 · 10分",
+        stem: "有 3 个下降沿触发的 JK 触发器 FF₂, FF₁, FF₀，全部接成翻转模式 <code>J = K = 1</code>。时钟接法为：FF₀ 的时钟接输入脉冲 <code>CP</code>，FF₁ 的时钟接 <code>Q₀'</code>，FF₂ 的时钟接 <code>Q₁'</code>。设初态 <code>Q₂Q₁Q₀ = 000</code>，分析其连续 4 个 CP 脉冲后的状态序列与逻辑功能。",
+        hint: "注意接的是 Q' 不是 Q！前一级 Q 从 0 变 1 时，Q' 才会从 1 变 0 产生下降沿去触发后一级！",
+        steps: [
+          { t: "第 1 步：写出各触发器时钟触发条件", body: "• FF₀：每逢 <code>CP↓</code> 翻转一次；<br>• FF₁：每逢 <code>Q₀'↓</code>（即 <strong>Q₀↑ 从 0 变 1</strong>）翻转一次，其余时间保持；<br>• FF₂：每逢 <code>Q₁'↓</code>（即 <strong>Q₁↑ 从 0 变 1</strong>）翻转一次，其余时间保持。" },
+          { t: "第 2 步：逐拍推导状态转换（初态 000）", body: "• 初态：<code>000 (0)</code><br>• 第1个 CP↓：Q₀ 0→1（产生 Q₀↑！触发 Q₁ 0→1，产生 Q₁↑！触发 Q₂ 0→1）→ <code>111 (7)</code><br>• 第2个 CP↓：Q₀ 1→0（无借位）→ <code>110 (6)</code><br>• 第3个 CP↓：Q₀ 0→1（触发 Q₁ 1→0）→ <code>101 (5)</code><br>• 第4个 CP↓：Q₀ 1→0 → <code>100 (4)</code>" },
+          { t: "第 3 步：归纳功能", body: "状态按 <code>000 → 111 → 110 → 101 → 100 → 011 → 010 → 001 → 000</code> 递减，是一个<strong>3 位异步二进制减法（模8）计数器</strong>。" }
+        ],
+        rubric: "🎯 避坑口诀：下降沿接 Q 是加法，下降沿接 Q' 等效于上升沿借位，是减法！"
+      }
     ]
   },
   {
@@ -139,6 +189,55 @@ window.LECTURES.push(
         explain: "74HC194 功能表：00保持、01右移、10左移、11并行置数。",
         hook: "194 口诀：00停、01右、10左、11装数。"
       }
+    ],
+    bigProblems: [
+      {
+        title: "🔥 大题 1（74HC161 清零法）：设计 8421 BCD 十进制计数器",
+        type: "计数器设计必考 · 12分",
+        stem: "试用一片 4 位二进制同步计数器 <strong>74HC161</strong> 和一只二输入与非门，采用<strong>异步反馈清零法</strong>设计一个十进制（模 10，0000~1001）加法计数器。写出反馈逻辑式、闲置控制端接法，并说明缺点。",
+        hint: "异步清零译 S_N！十进制 N=10，对应二进制 1010，只把那两位等于 1 的 Q 接进与非门即可。",
+        steps: [
+          { t: "第 1 步：确定译码状态 S_10", body: "要得到 0000~1001 共 10 个稳态，在计到第 10 号状态 <code>1010 (Q₃=1, Q₂=0, Q₁=1, Q₀=0)</code> 的瞬间必须清零。" },
+          { t: "第 2 步：写出反馈清零信号 CR' 表达式", body: "只取 <code>1010</code> 中为 1 的位 <code>Q₃</code> 和 <code>Q₁</code> 接二输入与非门：<br><strong><code>CR' = (Q₃ · Q₁)'</code></strong>（注意：在 0~9 之间只有 1010 满足 Q₃=Q₁=1，故不会误清零！）。" },
+          { t: "第 3 步：补全其余引脚接法与缺点说明", body: "• 闲置引脚必须接稳：<strong><code>LD' = 1</code></strong>，<strong><code>CTP = CTT = 1</code></strong>（接 V<sub>CC</sub>）；数据端 <code>D₃D₂D₁D₀</code> 接地或悬空（置数端不用，但建议接地）。<br>• <strong>缺点</strong>：在状态 <code>1010</code> 存在极短暂（几纳秒）的过渡毛刺。" }
+        ],
+        rubric: "🎯 采分点：清零法接 CR' 译码 1010；漏写 LD'=1、CTP=CTT=1 会被扣 2~3 分！"
+      },
+      {
+        title: "🔥 大题 2（74HC161 任意起止置数法）：设计 0011(3) ~ 1100(12) 模 10 计数器",
+        type: "拉分王牌大题 · 14分",
+        stem: "试用一片 <strong>74HC161</strong> 和一只二输入与非门，采用<strong>同步反馈置数法</strong>设计一个从 <strong><code>0011 (3)</code></strong> 计数到 <strong><code>1100 (12)</code></strong> 的 <strong>十进制（模 10）</strong> 计数器（序列：3→4→5→...→12→3）。",
+        hint: "置数法译「终点状态 1100」，把「起点状态 0011」提前焊死在并行数据输入端 D₃D₂D₁D₀ 上！",
+        steps: [
+          { t: "第 1 步：核对有效状态总数", body: "从 3 到 12 共有 <code>12 - 3 + 1 = 10</code> 个稳态（3, 4, 5, 6, 7, 8, 9, 10, 11, 12），确实是十进制！" },
+          { t: "第 2 步：确定并行预置数 D₃D₂D₁D₀", body: "当终点跳回起点时要装入 <code>0011 (3)</code>，所以将预置输入端接死为：<br><strong><code>D₃ = 0, D₂ = 0, D₁ = 1, D₀ = 1</code></strong>。" },
+          { t: "第 3 步：确定终点译码反馈至 LD'", body: "终点状态是 <code>1100 (Q₃=1, Q₂=1, Q₁=0, Q₀=0)</code>，用二输入与非门译码并送回同步置数端：<br><strong><code>LD' = (Q₃ · Q₂)'</code></strong>（核对：在 3~11 之间 Q₃ 和 Q₂ 不会同时为 1，首次同时为 1 正好就是 12！）。<br>同时接 <strong><code>CR' = 1, CTP = CTT = 1</code></strong>。到达 1100 后 LD'=0，下个 CP↑ 稳稳装入 0011，零毛刺！" }
+        ],
+        rubric: "🎯 考场神技：凡是指定「从 M 数到 K」的计数器，必用同步置数法：D 端接 M，与非门译 K 接回 LD'！"
+      },
+      {
+        title: "🔥 大题 3（两片 74HC160 级联）：电子钟 24 进制小时计数器设计",
+        type: "双片级联压轴大题 · 15分",
+        stem: "试用两片十进制同步计数器 <strong>74HC160</strong>（低位片个位 U₁、高位片十位 U₂）和最少门电路，采用<strong>整体异步清零法（或整体同步置数法）</strong>设计一个 <strong>24 进制（00~23）</strong> 电子钟小时计数器。",
+        hint: "先把个位 U₁ 的进位信号 RCO₁ 接到十位 U₂ 的 CTP/CTT 构成百进制（00~99），再用门电路译码「24 (0010 0100)」清零（或译码「23」置数 00）！",
+        steps: [
+          { t: "第 1 步：两片先级联成 100 进制", body: "• 两片共用时钟 <code>CP</code>；个位 U₁ 令 <code>CTP₁ = CTT₁ = 1</code>；<br>• 将个位进位输出 <strong><code>RCO₁</code> 接至十位 U₂ 的使能端 <code>CTT₂</code></strong>（且 <code>CTP₂ = 1</code>），实现每满 10 进 1。" },
+          { t: "第 2 步：方案 A — 整体异步清零法（译码 24）", body: "目标清零状态为十位=2 (<code>U₂: Q₁=1</code>)、个位=4 (<code>U₁: Q₂=1</code>)，即：<br><strong><code>CR₁' = CR₂' = (Q<sub>21</sub> · Q<sub>12</sub>)'</code></strong>（注意同时接两片的 CR'，两片同步归零成 00；LD₁'=LD₂'=1）。" },
+          { t: "第 3 步：方案 B — 整体同步置数法（译码 23，更优无毛刺）", body: "将两片预置端 <code>D₃~D₀</code> 全接地（0000），译码 23（十位 Q₂₁=1 且个位 Q₁₁=1, Q₁₀=1）接回两片的 <strong><code>LD₁' = LD₂' = (Q<sub>21</sub> · Q<sub>11</sub> · Q<sub>10</sub>)'</code></strong>（CR₁'=CR₂'=1）。" }
+        ],
+        rubric: "🎯 采分点：74HC160 本身就是十进制（满9进1），千万别像 74161 那样去按十六进制算！进位线 RCO₁→CTT₂ 必画对。"
+      },
+      {
+        title: "🔥 大题 4（74HC194）：分析带自启动反馈的环形/扭环形脉冲分配器",
+        type: "移位寄存器大题 · 10分",
+        stem: "某 4 位移位寄存器 74HC194 接成右移模式（<code>CR'=1, S₁=0, S₀=1</code>），串行右移输入端接有反馈逻辑 <code>D<sub>SR</sub> = (Q₀ + Q₁ + Q₂)'</code>（即前三位的或非）。若初始状态由于干扰误入 <code>Q₀Q₁Q₂Q₃ = 1110</code>，试写出连续 6 个 CP↑ 脉冲后的状态变化序列。",
+        hint: "每次右移：新的 Q₀ = D_SR = (Q₀+Q₁+Q₂)'，而新的 Q₁=旧Q₀，新的 Q₂=旧Q₁，新的 Q₃=旧Q₂！",
+        steps: [
+          { t: "第 1 步：列出右移转移规则", body: "• <code>Q₀⁺ = (Q₀ + Q₁ + Q₂)'</code>（当且仅当 Q₀=Q₁=Q₂=0 时 Q₀⁺=1，否则 Q₀⁺=0）<br>• <code>Q₁⁺ = Q₀, Q₂⁺ = Q₁, Q₃⁺ = Q₂</code>" },
+          { t: "第 2 步：从无效初态 1110 开始逐拍追踪", body: "• 初态：<code>1110</code> → 前3位含1 → D_SR=0<br>• CP1↑：<code>0111</code> → 前3位含1 → D_SR=0<br>• CP2↑：<code>0011</code> → 前3位含1 → D_SR=0<br>• CP3↑：<code>0001</code> → 前3位全0 → <strong>D_SR=1</strong>！<br>• CP4↑：<code>1000</code>（已进入标准单 1 环形主循环！）<br>• CP5↑：<code>0100</code><br>• CP6↑：<code>0010</code> → 之后 <code>0001 → 1000</code> 周而复始。" }
+        ],
+        rubric: "🎯 采分点：普通环形计数器 D_SR=Q₃ 会死在 1110→0111→1011... 里；而加了「前三位或非 (Q₀+Q₁+Q₂)'」就能把任意垃圾态全部洗白成 0001→1000 自启动！"
+      }
     ]
   },
   {
@@ -204,6 +303,31 @@ window.LECTURES.push(
         answer: 0,
         explain: "FPGA 用 LUT + SRAM 工艺，断电逻辑丢失需外部 PROM 加载；CPLD 基于 EEPROM/Flash 掉电不丢。",
         hook: "FPGA=查找表+SRAM（掉电忘）；CPLD=与或阵+EEPROM（掉电不丢）。"
+      }
+    ],
+    bigProblems: [
+      {
+        title: "大题 1：RAM 字位联合扩展计算与片选译码接线设计",
+        type: "存储器扩展大题 · 12分",
+        stem: "已知 CPU 提供 12 根地址线（A₁₁~A₀）和 8 根双向数据线（D₇~D₀）。现用若干片容量为 <strong><code>1K × 4</code> 位</strong> 的 SRAM 芯片（片内地址线为 A₉~A₀，低电平片选端 CS'）扩展组成一个 <strong><code>4K × 8</code> 位</strong> 的存储器系统。试计算所需芯片总数，并详细说明地址线、数据线及 2-4 译码器的连接方法。",
+        hint: "先算「字扩展倍数」×「位扩展倍数」，高位地址多出的几根（12 - 10 = 2 根）刚好接 2-4 译码器选 4 组芯片！",
+        steps: [
+          { t: "第 1 步：计算所需芯片总数", body: "• 字扩展倍数 = <code>4K / 1K = 4</code> 组<br>• 位扩展倍数 = <code>8 / 4 = 2</code> 片/组<br>• 芯片总数 = <code>4 × 2 = 8</code> 片" },
+          { t: "第 2 步：地址线与数据线分配", body: "• <strong>低 10 位地址线 A₉~A₀</strong>：同时并联接到全部 8 片 SRAM 的片内地址输入端；<br>• <strong>每组内的 2 片做位扩展</strong>：分别连接系统数据线的高 4 位 <code>D₇~D₄</code> 与低 4 位 <code>D₃~D₀</code>，且同一组内两片的片选端 <code>CS'</code> 并联在一起。" },
+          { t: "第 3 步：高位地址 A₁₁A₁₀ 接 2-4 译码器选片", body: "将高位地址 <code>A₁₁, A₁₀</code> 接至一只 2-4 译码器（如半片 74HC139）：<br>• <code>Y₀'</code> (00: 000H~3FFH) → 第 1 组 2 片的 <code>CS'</code><br>• <code>Y₁'</code> (01: 400H~7FFH) → 第 2 组 2 片的 <code>CS'</code><br>• <code>Y₂'</code> (10: 800H~BFFH) → 第 3 组 2 片的 <code>CS'</code><br>• <code>Y₃'</code> (11: C00H~FFFH) → 第 4 组 2 片的 <code>CS'</code>" }
+        ],
+        rubric: "🎯 采分点：4K 需要 2¹²=4096 即 12 根地址线（A₁₁~A₀）；1K 需要 10 根（A₉~A₀），多出的 A₁₁A₁₀ 选组别。"
+      },
+      {
+        title: "大题 2：用 8×4 位只读存储器（ROM）实现 3 位二进制数平方电路",
+        type: "ROM 应用大题 · 10分",
+        stem: "试用一片 <strong><code>8 × 4</code> 位 ROM</strong> 实现 3 位二进制数 <code>A₂A₁A₀</code>（取值 0~7）的平方除以 4 取整电路？不对，直接实现：计算 2 位或 3 位简化：要求用 <code>4 × 4</code> 位（或 <code>8 × 6</code> 位）——就用 <strong><code>8 × 6</code> 位 ROM 实现 3 位二进制数平方电路 <code>Y = X²</code></strong>（0²=0 ~ 7²=49，49 < 64 刚好需 6 位二进制）。写出地址输入与各单元存储内容表！",
+        hint: "把 X = A₂A₁A₀ 当成 ROM 的 3 根地址线，把算出来的平方结果 X² 转成 6 位二进制填进对应存储单元 D₅~D₀ 即可！",
+        steps: [
+          { t: "第 1 步：确定地址线与数据位宽", body: "3 位输入 <code>X = A₂A₁A₀</code> 接 ROM 地址线（8 个字单元）；最大输出 <code>7² = 49 = (110001)₂</code> 需 6 位数据输出 <code>D₅~D₀</code>。" },
+          { t: "第 2 步：写出全部 8 个地址的存储内容真值表", body: "• 地址 <code>000 (0)</code> → 0²=0 → <code>000000</code><br>• 地址 <code>001 (1)</code> → 1²=1 → <code>000001</code><br>• 地址 <code>010 (2)</code> → 2²=4 → <code>000100</code><br>• 地址 <code>011 (3)</code> → 3²=9 → <code>001001</code><br>• 地址 <code>100 (4)</code> → 4²=16 → <code>010000</code><br>• 地址 <code>101 (5)</code> → 5²=25 → <code>011001</code><br>• 地址 <code>110 (6)</code> → 6²=36 → <code>100100</code><br>• 地址 <code>111 (7)</code> → 7²=49 → <code>110001</code>" }
+        ],
+        rubric: "🎯 采分点：ROM 本质是一个“固定硬件真值表”（与阵列全译码 + 可编程或阵列），任何复杂多输出组合函数都能直接查表实现！"
       }
     ]
   },
@@ -278,6 +402,31 @@ window.LECTURES.push(
         answer: 2,
         explain: "双积分 ADC 积分时间取工频周期的整数倍（如 20ms），能把 50Hz 交流干扰平均值抵消成 0。",
         hook: "数字万用表抗干扰选双积分；速度选并行；均衡选 SAR。"
+      }
+    ],
+    bigProblems: [
+      {
+        title: "大题 1：555 定时器多谐振荡器参数、周期、占空比与波形综合计算",
+        type: "计算与波形大题 · 10分",
+        stem: "已知用 555 定时器构成的多谐振荡器，供电电压 <code>V<sub>CC</sub> = 12V</code>，外接电阻 <code>R₁ = 10kΩ</code>，<code>R₂ = 20kΩ</code>，定时电容 <code>C = 0.1μF</code>。<br>（1）计算输出矩形波的高电平时间 <code>t<sub>PH</sub></code>、低电平时间 <code>t<sub>PL</sub></code>、振荡周期 <code>T</code>、振荡频率 <code>f</code> 和占空比 <code>q</code>；<br>（2）指出稳定振荡时，电容两端电压 <code>u<sub>C</sub></code> 的变化范围是多少伏？",
+        hint: "kΩ × μF = ms！记住充电走 R₁+R₂（t_PH = 0.7(R₁+R₂)C），放电只走 R₂（t_PL = 0.7R₂C）。",
+        steps: [
+          { t: "第 1 步：代入公式计算时间参数", body: "• <code>t<sub>PH</sub> ≈ 0.7 (R₁ + R₂) C = 0.7 × (10 + 20)kΩ × 0.1μF = 2.1 ms</code><br>• <code>t<sub>PL</sub> ≈ 0.7 R₂ C = 0.7 × 20kΩ × 0.1μF = 1.4 ms</code><br>• 总周期：<code>T = t<sub>PH</sub> + t<sub>PL</sub> = 2.1 + 1.4 = 3.5 ms</code>（与 <code>0.7(R₁+2R₂)C</code> 完全一致！）" },
+          { t: "第 2 步：求频率与占空比", body: "• 频率：<code>f = 1 / T = 1 / 0.0035s ≈ 285.7 Hz</code><br>• 占空比：<code>q = t<sub>PH</sub> / T = 2.1 / 3.5 = 60%</code>（恒大于 50%）。" },
+          { t: "第 3 步：求电容电压 u_C 极值范围", body: "555 内部门槛为 <code>1/3 V<sub>CC</sub></code> 与 <code>2/3 V<sub>CC</sub></code>，因 V<sub>CC</sub>=12V，故稳定振荡时 <code>u<sub>C</sub></code> 在 <strong><code>4V ~ 8V</code></strong> 之间充放电锯齿波震荡！" }
+        ],
+        rubric: "🎯 采分点：单位换算 1kΩ×1μF = 1ms 最不易出错；若问“如何让占空比调到正好 50%”，答：在 R₂ 两端并联一只二极管旁路充电电流，令 R₁=R₂ 即可！"
+      },
+      {
+        title: "大题 2：4 位倒 T 形 R-2R DAC 输出电压与 8 位 SAR ADC 量化计算",
+        type: "数模转换计算大题 · 10分",
+        stem: "（1）某 4 位倒 T 形电阻网络 D/A 转换器，基准电压 <code>V<sub>REF</sub> = -10V</code>，反馈电阻 <code>R<sub>f</sub> = R</code>（反相比例输出，即 <code>u<sub>O</sub> = -(V<sub>REF</sub>/2⁴) · ΣD<sub>i</sub>2<sup>i</sup></code>）。当输入数字量 <code>D₃D₂D₁D₀ = 1011</code> 时，求输出模拟电压 <code>u<sub>O</sub></code> 及该 DAC 的最大满量程输出电压；<br>（2）若另有一只 8 位逐次逼近型 ADC，满量程参考电压 <code>V<sub>REF</sub> = 5.12V</code>，求其量化单位 <code>Δ</code>（1 LSB）及输入 <code>2.00V</code> 时对应的二进制编码。",
+        hint: "1011 对应十进制 11！注意 V_REF 是负电压，经过反相运放输出就变成正电压；8 位 ADC 共有 256 个量化级（Δ = 5.12 / 256）。",
+        steps: [
+          { t: "第 1 步：计算 4 位 DAC 输出电压", body: "• 输入 <code>1011 = (11)<sub>10</sub></code>，权值分母为 <code>2⁴ = 16</code>：<br>• <code>u<sub>O</sub> = -(-10V / 16) × 11 = +6.875 V</code><br>• 当输入最大 <code>1111 (15)</code> 时，满量程输出电压：<code>u<sub>Omax</sub> = (10V / 16) × 15 = +9.375 V</code>（分辨率为 <code>10/16 = 0.625 V</code>）。" },
+          { t: "第 2 步：计算 8 位 ADC 量化单位与编码", body: "• 量化单位：<code>Δ = 5.12V / 2⁸ = 5.12 / 256 = 0.02 V = 20 mV</code>（注：实际器件有 1 LSB=Vref/256 或 Vref/255 两种标定，此处按 2⁸=256 计算刚好整除）<br>• <code>2.00V / 0.02V = 100</code> → 转成 8 位二进制：<code>100 = 64 + 32 + 4 = (0110 0100)₂</code>。" }
+        ],
+        rubric: "🎯 采分点：DAC 输出分母是 2ⁿ（不是 2ⁿ-1），所以输入全 1 时输出达不到 V_REF，而是 (2ⁿ-1)/2ⁿ · V_REF！"
       }
     ]
   }

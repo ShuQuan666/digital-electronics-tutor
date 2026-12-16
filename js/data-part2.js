@@ -66,6 +66,31 @@ window.LECTURES.push(
         explain: "TTL 悬空等效 1，但 CMOS 栅极输入阻抗极高，悬空会感应杂波乱跳甚至静电击穿，必须按逻辑接 VDD 或 GND。",
         hook: "TTL 悬空算作 1，CMOS 悬空是大忌！"
       }
+    ],
+    bigProblems: [
+      {
+        title: "大题 1：分析复杂 CMOS 逻辑门电路（写出表达式并判逻辑功能）",
+        type: "电路分析大题 · 10分",
+        stem: "已知某 CMOS 门电路结构如下：<br>• <strong>上拉网络（PUN，PMOS 管，接 V<sub>DD</sub>）</strong>：PMOS 管 T<sub>P1</sub>(栅极 A) 与 T<sub>P2</sub>(栅极 B) <strong>串联</strong>后，再与 T<sub>P3</sub>(栅极 C) <strong>并联</strong>；<br>• <strong>下拉网络（PDN，NMOS 管，接 GND）</strong>：NMOS 管 T<sub>N1</sub>(栅极 A) 与 T<sub>N2</sub>(栅极 B) <strong>并联</strong>后，再与 T<sub>N3</sub>(栅极 C) <strong>串联</strong>；<br>试写出输出 <code>L(A,B,C)</code> 的逻辑表达式，并指出其逻辑功能。",
+        hint: "对偶定律秒杀法：先看下拉网络（NMOS 管，高电平 1 导通）什么时候把输出拉到 0，把“导通条件”整体取反就是 L！",
+        steps: [
+          { t: "第 1 步：写出下拉网络导通（L = 0）的条件", body: "NMOS 为高电平（1）导通。下拉网络由「(T<sub>N1</sub> ∥ T<sub>N2</sub>) 串联 T<sub>N3</sub>」构成：<br>• 并联表示<strong>或</strong>：<code>A + B</code><br>• 串联表示<strong>与</strong>：<code>(A + B) · C</code><br>即当 <code>(A + B)C = 1</code> 时下拉导通，输出 <code>L = 0</code>。" },
+          { t: "第 2 步：验证上拉网络互补导通（L = 1）", body: "上拉 PMOS（低电平 0 导通）为「(T<sub>P1</sub> 串联 T<sub>P2</sub>) ∥ T<sub>P3</sub>」，导通条件 <code>A'B' + C'</code>，恰好等于 <code>((A + B)C)'</code>，满足互补条件（不会上下同时导通烧管）。" },
+          { t: "第 3 步：写出最终函数与功能", body: "<strong><code>L = ((A + B) · C)' = A'B' + C'</code></strong>，其逻辑功能是<strong>与或非（准确地说：先或后与非门，即 (A+B) 与 C 的与非）</strong>。" }
+        ],
+        rubric: "🎯 阅卷采分点：分析任何复杂 CMOS 门，一律先看「下拉 NMOS 串联=与、并联=或」，写出下拉导通式再加一大杠取反！"
+      },
+      {
+        title: "大题 2：74HC04 / OD 门驱动 LED 接口设计与限流电阻计算",
+        type: "工程计算大题 · 8分",
+        stem: "采用工作电压 <code>V<sub>CC</sub> = 5V</code> 的 CMOS 反相器 74HC04 驱动一只红色发光二极管 LED（正向导通压降 <code>V<sub>F</sub> = 2.0V</code>，要求工作电流 <code>I<sub>F</sub> = 10mA</code>），要求反相器<strong>输入为高电平（1）时 LED 点亮</strong>。请设计接口接法并计算串联限流电阻 <code>R</code> 的阻值（设反相器输出低电平 <code>V<sub>OL</sub> ≈ 0V</code>）。",
+        hint: "输入=1 时反相器输出=0（低电平灌电流能力强！），所以 LED 应该阳极接 +5V 还是阴极接 +5V？",
+        steps: [
+          { t: "第 1 步：确定电路连接方式（灌电流接法）", body: "当输入 <code>A = 1</code> 时，反相器输出 <code>L = 0</code>（约 0V）。为使 LED 导通发光，应把 <strong>+5V → 限流电阻 R → LED 阳极(+) → LED 阴极(-) → 接反相器输出端 L</strong>（灌电流驱动）。" },
+          { t: "第 2 步：计算限流电阻 R", body: "<code>R = (V<sub>CC</sub> - V<sub>F</sub> - V<sub>OL</sub>) / I<sub>F</sub> = (5.0 - 2.0 - 0) / 0.01 = 300 Ω</code>（工程上可选标称值 <code>300Ω</code> 或 <code>330Ω</code>）。" }
+        ],
+        rubric: "🎯 常见坑点：若接成“输出→LED→GND”（拉电流），则输入=1时输出=0反而不亮，且门电路灌电流能力通常优于拉电流！"
+      }
     ]
   },
   {
@@ -132,6 +157,87 @@ window.LECTURES.push(
         answer: 2,
         explain: "卡诺图里两个相邻圈边界没有重叠时，跨边界跳转就会出现竞争冒险，用一个覆盖边界两格的冗余“搭桥圈”即可消险。",
         hook: "消冒险找“相切圈”，跨边界搭座桥就能稳住电平。"
+      }
+    ],
+    bigProblems: [
+      {
+        title: "🔥 大题 1（分析）：给定多层与非门组合逻辑电路，按 4 步法反推功能",
+        type: "组合分析大题 · 12分",
+        stem: "某组合逻辑电路由 4 只与非门组成（输入为 A, B, C，其中 G₁=(AB)', G₂=(A·G₁)', G₃=(B·G₁)', G₄=(G₂·G₃)', 且输出还经过一道与门/异或门 <code>L = G₄ ⊕ C</code> —— 试简化分析核心电路：设三级与非门先求出 <code>Y = ((A·(AB)')' · (B·(AB)')')'</code>，再与 <code>C</code> 异或得 <code>L = Y ⊕ C</code>，同时求进位 <code>C<sub>o</sub> = (AB)' ' · ...</code> 简化如下：请分析图 1 所示电路：<code>G₁ = (AB)'</code>，<code>G₂ = (A·G₁)'</code>，<code>G₃ = (B·G₁)'</code>，<code>S = (G₂·G₃)'</code>，<code>C<sub>o</sub> = (G₁)'</code> 的逻辑功能）。",
+        diagram: `<svg width="310" height="118" viewBox="0 0 310 118" style="display:block;margin:0 auto;" class="mono">
+          <text x="8" y="34" fill="var(--primary)" font-size="13" font-weight="800">A</text>
+          <text x="8" y="84" fill="var(--primary)" font-size="13" font-weight="800">B</text>
+          <line x1="24" y1="30" x2="122" y2="30" stroke="var(--text)" stroke-width="2"/>
+          <line x1="24" y1="80" x2="122" y2="80" stroke="var(--text)" stroke-width="2"/>
+          <line x1="48" y1="30" x2="48" y2="48" stroke="var(--text)" stroke-width="1.8"/>
+          <line x1="48" y1="80" x2="48" y2="62" stroke="var(--text)" stroke-width="1.8"/>
+          <rect x="58" y="42" width="40" height="26" rx="4" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.8"/>
+          <text x="78" y="59" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">G₁&amp;○</text>
+          <rect x="122" y="18" width="44" height="28" rx="4" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.8"/>
+          <text x="144" y="36" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">G₂&amp;○</text>
+          <rect x="122" y="64" width="44" height="28" rx="4" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.8"/>
+          <text x="144" y="82" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">G₃&amp;○</text>
+          <line x1="98" y1="55" x2="112" y2="55" stroke="var(--text)" stroke-width="1.8"/>
+          <line x1="112" y1="38" x2="112" y2="72" stroke="var(--text)" stroke-width="1.8"/>
+          <line x1="112" y1="38" x2="122" y2="38" stroke="var(--text)" stroke-width="1.8"/>
+          <line x1="112" y1="72" x2="122" y2="72" stroke="var(--text)" stroke-width="1.8"/>
+          <rect x="192" y="41" width="46" height="28" rx="4" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.8"/>
+          <text x="215" y="59" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">G₄&amp;○</text>
+          <line x1="166" y1="32" x2="192" y2="48" stroke="var(--text)" stroke-width="1.8"/>
+          <line x1="166" y1="78" x2="192" y2="62" stroke="var(--text)" stroke-width="1.8"/>
+          <line x1="238" y1="55" x2="275" y2="55" stroke="var(--success)" stroke-width="2.5"/>
+          <text x="280" y="59" fill="var(--success)" font-size="13" font-weight="800">S</text>
+          <line x1="106" y1="55" x2="106" y2="104" stroke="var(--warning)" stroke-width="1.8"/>
+          <rect x="192" y="92" width="46" height="22" rx="4" fill="var(--surface-2)" stroke="var(--warning)" stroke-width="1.8"/>
+          <text x="215" y="107" text-anchor="middle" fill="var(--warning)" font-size="11" font-weight="700">NOT</text>
+          <line x1="106" y1="104" x2="192" y2="104" stroke="var(--warning)" stroke-width="1.8"/>
+          <line x1="238" y1="104" x2="275" y2="104" stroke="var(--warning)" stroke-width="2.5"/>
+          <text x="280" y="108" fill="var(--warning)" font-size="13" font-weight="800">Co</text>
+        </svg>`,
+        hint: "严格按「逐级写式 → 德摩根化简 → 列真值表 → 概括功能」4 步答题！",
+        steps: [
+          { t: "第 1 步：由输入到输出逐级写表达式", body: "• <code>G₁ = (AB)'</code><br>• <code>G₂ = (A · (AB)')'</code>，<code>G₃ = (B · (AB)')'</code><br>• <code>S = (G₂ · G₃)'</code>；<code>C<sub>o</sub> = (G₁)' = ((AB)')'</code>" },
+          { t: "第 2 步：德摩根化简至最简与或式", body: "• <code>G₂ = A' + AB = A' + B</code>；同理 <code>G₃ = B' + A</code><br>• <code>S = ((A'+B)(A+B'))' = (A'B' + AB)' = (A'B')'·(AB)' = (A+B)(A'+B') = A'B + AB' = A ⊕ B</code><br>• <code>C<sub>o</sub> = A · B</code>" },
+          { t: "第 3 步：列真值表", body: "(0,0)→S=0,Co=0；(0,1)→S=1,Co=0；(1,0)→S=1,Co=0；(1,1)→S=0,Co=1。" },
+          { t: "第 4 步：归纳逻辑功能", body: "该电路实现两个 1 位二进制数 A 与 B 相加（不计低位进位），S 为本位和、C<sub>o</sub> 为向高位进位，是一个<strong>二进制半加器</strong>！" }
+        ],
+        rubric: "🎯 采分点：必须写出 4 个完整步骤，尤其最后要明确说出「半加器」这个标准名词。"
+      },
+      {
+        title: "🔥 大题 2（设计）：主裁判+两副裁判表决电路（全与非门实现）",
+        type: "组合设计大题 · 12分",
+        stem: "某比赛设主裁判 A、副裁判 B 和 C 共 3 人表决。规则：<strong>只有主裁判 A 同意，且至少有一名副裁判同意时，表决才通过</strong>（同意=1，不同意=0；通过 L=1，不通过 L=0）。试用<strong>最少的与非门</strong>设计该电路。",
+        hint: "先在真值表把“主裁判 A=0”的那 4 行全标成 L=0！千万别把题设当成普通三人多数表决。",
+        steps: [
+          { t: "第 1 步：逻辑抽象与列真值表", body: "设 A, B, C 同意=1、反对=0；通过 L=1。<br>当 A=0 时不管 B,C 是谁，L=0；当 A=1 且 (B,C) 为 01, 10, 11 时 L=1。<br>得最小项：<code>L(A,B,C) = Σm(5, 6, 7)</code>。" },
+          { t: "第 2 步：卡诺图化简", body: "m₅(101) 与 m₇(111) 圈 2 格得 <code>AC</code>；m₆(110) 与 m₇(111) 圈 2 格得 <code>AB</code>。<br>最简与或式：<strong><code>L = AB + AC</code></strong>。" },
+          { t: "第 3 步：变换为全与非门表达式", body: "<strong><code>L = ((AB)' · (AC)')'</code></strong>（共需 3 个二输入与非门！提示：也可写成 <code>L = A(B+C)</code>，但若限全与非门，<code>((AB)'·(AC)')'</code> 最省且只有两级延迟）。" }
+        ],
+        rubric: "🎯 阅卷采分点：写出“设 A=1 表示同意，L=1 表示通过”的逻辑抽象定义（2分），真值表（3分），卡诺图化简（3分），全与非门变换及画图（4分）。"
+      },
+      {
+        title: "🔥 大题 3（多输出设计）：4 位自然二进制 → 4 位格雷码转换电路",
+        type: "码变换设计大题 · 10分",
+        stem: "设计一个组合逻辑电路，将 4 位自然二进制码 <code>B₃B₂B₁B₀</code> 转换为 4 位格雷码 <code>G₃G₂G₁G₀</code>，请写出各输出位的最简表达式并说明需要哪些门电路实现。",
+        hint: "可以直接对照第 1 讲的 0~15 二进制与格雷码对照表画 4 张卡诺图，观察每一张图的“棋盘格”规律！",
+        steps: [
+          { t: "第 1 步：列出 4 个输出真值表（0~15）", body: "0→0000，1→0001，2→0011，3→0010，4→0110，5→0111，6→0101，7→0100，8→1100，9→1101……" },
+          { t: "第 2 步：分别卡诺图化简（核心结论）", body: "• <code>G₃ = Σm(8..15) = B₃</code>（直接连线，0个门！）<br>• <code>G₂ = B₃'B₂ + B₃B₂' = B₃ ⊕ B₂</code><br>• <code>G₁ = B₂'B₁ + B₂B₁' = B₂ ⊕ B₁</code><br>• <code>G₀ = B₁'B₀ + B₁B₀' = B₁ ⊕ B₀</code>" },
+          { t: "第 3 步：画逻辑图方案", body: "仅需 <strong>3 只二输入异或门</strong> 即可完成全部 4 位码转换，是组合码变换最经典的极简结论！" }
+        ],
+        rubric: "🎯 考场提醒：如果题目要求“全与非门”，每个异或门需用 4 只与非门替代；若不限门类，直接画 3 个异或门最得分。"
+      },
+      {
+        title: "🔥 大题 4（竞争-冒险）：判定电路险象类型并利用卡诺图消除",
+        type: "冒险判别大题 · 10分",
+        stem: "已知某组合逻辑函数为 <code>L(A,B,C) = AB' + BC + A'C'</code>：<br>（1）判断该函数在哪些输入变化情况下存在竞争-冒险，属于 0 型还是 1 型冒险？<br>（2）请通过<strong>增加冗余项</strong>的方法消除所有可能出现的竞争-冒险。",
+        hint: "在卡诺图上画出 AB'、BC、A'C' 这三个圈，看看哪两个圈边界「挨着却没重合」——每一对相切边界都要搭一座桥！",
+        steps: [
+          { t: "第 1 步：卡诺图分析相切圈", body: "3 个乘积项各占 2 格：<br>• <code>AB'</code> 覆盖 m₄(100), m₅(101)<br>• <code>BC</code> 覆盖 m₃(011), m₇(111)<br>• <code>A'C'</code> 覆盖 m₀(000), m₂(010)" },
+          { t: "第 2 步：找出所有会化简成 X+X' 的条件（0 型冒险）", body: "• 令 <code>A=1, C=1</code>：<code>L = B' + B</code>（B 变化时存在 <strong>0 型冒险</strong>，m₅ 与 m₇ 相切！）<br>• 令 <code>B=0, C=0</code>：<code>L = A + A'</code>（A 变化时存在 <strong>0 型冒险</strong>，m₀ 与 m₄ 相切！）<br>• 令 <code>A=0, B=1</code>：<code>L = C + C'</code>（C 变化时存在 <strong>0 型冒险</strong>，m₂ 与 m₃ 相切！）" },
+          { t: "第 3 步：逐一加冗余搭桥项彻底消险", body: "三对相切圈对应加上三个冗余项（<code>AC</code> 搭 m₅-m₇；<code>B'C'</code> 搭 m₀-m₄；<code>A'B</code> 搭 m₂-m₃）：<br><strong><code>L = AB' + BC + A'C' + AC + B'C' + A'B</code></strong>（三对桥全搭齐，任何单变量跳变均无冒险！）。" }
+        ],
+        rubric: "🎯 采分点：这道题有 3 处相切边界，少找一处就少加一个冗余项，卡诺图法一眼能找全不漏项！"
       }
     ]
   },
@@ -207,6 +313,54 @@ window.LECTURES.push(
         explain: "优先编码器永远只响应优先级最高的有效输入，因此 I₆ 屏蔽 I₂，输出 I₆ 对应的编码。",
         hook: "优先编码器看大哥：谁优先级高就编谁，低优先级直接被屏蔽。"
       }
+    ],
+    bigProblems: [
+      {
+        title: "🔥 大题 1（74HC138）：用 3-8 译码器 + 门电路设计 1 位全加器",
+        type: "芯片应用大题 · 12分",
+        stem: "试用一片 3-8 译码器 <strong>74HC138</strong> 和必要的基本逻辑门（如与非门），设计一个 <strong>1 位全加器</strong>（输入为加数 A、被加数 B、低位进位 C<sub>i</sub>，输出为本位和 S 与向高位进位 C<sub>o</sub>）。写出表达式并说明芯片引脚接线。",
+        hint: "先把全加器的 8 行真值表写出来，找出 S=1 和 Co=1 的最小项编号，再直接把对应的 Yi' 脚接进与非门！",
+        steps: [
+          { t: "第 1 步：写出全加器的最小项之和表达式", body: "令译码器输入 <code>A₂=A, A₁=B, A₀=C<sub>i</sub></code>，3 个输入相加看有几个 1：<br>• 奇数个 1 时本位和 S=1：<code>S = Σm(1, 2, 4, 7)</code><br>• 2 个及以上 1 时进位 C<sub>o</sub>=1：<code>C<sub>o</sub> = Σm(3, 5, 6, 7)</code>" },
+          { t: "第 2 步：利用 74HC138 输出 Yᵢ' = mᵢ' 连接与非门", body: "• <code>S = (Y₁' · Y₂' · Y₄' · Y₇')'</code>（用 1 个 4 输入与非门接 Y₁', Y₂', Y₄', Y₇'）<br>• <code>C<sub>o</sub> = (Y₃' · Y₅' · Y₆' · Y₇')'</code>（用 1 个 4 输入与非门接 Y₃', Y₅', Y₆', Y₇'）" },
+          { t: "第 3 步：补全使能端接法（防扣分必写！）", body: "必须使 <strong><code>S₁ = 1 (接 V<sub>CC</sub>)，S₂' = 0，S₃' = 0 (接 GND)</code></strong>。" }
+        ],
+        rubric: "🎯 阅卷采分点：使能端 S₁=1, S₂'=0, S₃'=0 必写（占 2~3 分）；74138 输出低电平有效，配「与非门」才能得到最小项之和（配与门会变成最小项之积的反！）。"
+      },
+      {
+        title: "🔥 大题 2（双 74HC138 级联）：扩展成 4-16 线译码器实现 4 变量函数",
+        type: "芯片级联大题 · 12分",
+        stem: "试用<strong>两片 74HC138（3-8 译码器）</strong>级联扩展成 4-16 线译码器，并外加一个与非门实现逻辑函数 <code>L(A,B,C,D) = Σm(0, 5, 9, 14)</code>。",
+        hint: "利用 74HC138 自带的「一高一低」使能端 S₁ 和 S₂'，把最高位 A 接上去就能实现两片互斥选中（A=0 选第1片，A=1 选第2片）！",
+        steps: [
+          { t: "第 1 步：低 3 位并联，最高位 A 接使能端实现级联", body: "• 两片的 <code>A₂, A₁, A₀</code> 全部并联接输入 <code>B, C, D</code>；两片的 <code>S₃'</code> 均接地 <code>0</code>；<br>• <strong>片 1（负责 m₀~m₇）</strong>：将 <code>A</code> 接至 <code>S₂'</code>，且 <code>S₁ = 1</code>（当 A=0 时片 1 工作，输出 Y₀'~Y₇' 对应 m₀'~m₇'）；<br>• <strong>片 2（负责 m₈~m₁₅）</strong>：将 <code>A</code> 接至 <code>S₁</code>，且 <code>S₂' = 0</code>（当 A=1 时片 2 工作，输出 Y₀'~Y₇' 对应 m₈'~m₁₅'）。" },
+          { t: "第 2 步：选出目标最小项引脚接入 4 输入与非门", body: "• m₀ → 片 1 的 <code>Y₀'</code>；m₅ → 片 1 的 <code>Y₅'</code>；<br>• m₉ (8+1) → 片 2 的 <code>Y₁'</code>；m₁₄ (8+6) → 片 2 的 <code>Y₆'</code>；<br>• 4 根线接进同一个 4 输入与非门，即得 <code>L = Σm(0, 5, 9, 14)</code>！" }
+        ],
+        rubric: "🎯 采分点：不需要额外加非门就能用 A 分别控制两片 74138 使能，这是 138 设计多使能端的核心用意！"
+      },
+      {
+        title: "🔥 大题 3（74HC151）：用 8 选 1 MUX 降维实现 4 变量函数",
+        type: "MUX 必考大题 · 12分",
+        stem: "试用一片 8 选 1 数据选择器 <strong>74HC151</strong> 实现 4 变量逻辑函数 <code>L(A,B,C,D) = Σm(0, 2, 4, 6, 9, 11, 13, 15) + Σd(1, 3)</code>（其中 1, 3 为无关项），要求写出地址端、使能端及 <code>D₀~D₇</code> 的全部连接关系。",
+        hint: "把 A,B,C 接 A₂,A₁,A₀；每组看 D=0 与 D=1 两格，若含无关项 × 尽量配成全 1 或全 0（不需要额外非门更好）！",
+        steps: [
+          { t: "第 1 步：列出 ABC 分组与 D 配对表", body: "• <code>ABC=000 (m₀=1, m₁=×)</code> → 取 ×=1 可凑成全 1 → <strong><code>D₀ = 1</code></strong>（若取×=0则得D'，多需非门不如1省）<br>• <code>ABC=001 (m₂=1, m₃=×)</code> → 取 ×=1 凑全 1 → <strong><code>D₁ = 1</code></strong><br>• <code>ABC=010 (m₄=1, m₅=0)</code> → D=0出1、D=1出0 → <strong><code>D₂ = D'</code></strong><br>• <code>ABC=011 (m₆=1, m₇=0)</code> → <strong><code>D₃ = D'</code></strong><br>• <code>ABC=100~111</code>：m₈=0,m₉=1 → <strong><code>D₄=D</code></strong>；m₁₀=0,m₁₁=1 → <strong><code>D₅=D</code></strong>；m₁₂=0,m₁₃=1 → <strong><code>D₆=D</code></strong>；m₁₄=0,m₁₅=1 → <strong><code>D₇=D</code></strong>" },
+          { t: "第 2 步：汇总接线", body: "<code>S' = 0</code>（接地）；<code>A₂=A, A₁=B, A₀=C</code>；<code>D₀=D₁=1</code>，<code>D₂=D₃=D'</code>，<code>D₄=D₅=D₆=D₇=D</code>，输出 <code>Y = L</code>。" }
+        ],
+        rubric: "🎯 拉分技巧：遇到无关项 × 优先凑成「0 或 1」（连电源或地，省去非门！）；最后一定要写明 S'=0！"
+      },
+      {
+        title: "🔥 大题 4（74HC153）：用一片双 4 选 1 MUX 设计全加器",
+        type: "MUX 进阶大题 · 10分",
+        stem: "74HC153 内含两个共用地址选择端 <code>A₁, A₀</code> 的 4 选 1 数据选择器。试用一片 74HC153 实现 1 位全加器（输入 <code>A, B, C<sub>i</sub></code>，输出 <code>S, C<sub>o</sub></code>）。",
+        hint: "让 A₁=A, A₀=B，剩下的第 3 个变量 Cᵢ 填进两个 MUX 的 D₀~D₃ 数据端（只能用 0, 1, Cᵢ, Cᵢ'）！",
+        steps: [
+          { t: "第 1 步：确定地址端与使能端", body: "<code>A₁ = A, A₀ = B</code>；两个使能端 <code>1S' = 2S' = 0</code>（接地）。" },
+          { t: "第 2 步：求本位和 S 的通道数据 (1D₀~1D₃)", body: "<code>S = A ⊕ B ⊕ C<sub>i</sub></code>：<br>• AB=00 → S = C<sub>i</sub> → <strong><code>1D₀ = C<sub>i</sub></code></strong><br>• AB=01 → S = C<sub>i</sub>' → <strong><code>1D₁ = C<sub>i</sub>'</code></strong><br>• AB=10 → S = C<sub>i</sub>' → <strong><code>1D₂ = C<sub>i</sub>'</code></strong><br>• AB=11 → S = C<sub>i</sub> → <strong><code>1D₃ = C<sub>i</sub></code></strong>" },
+          { t: "第 3 步：求进位 C<sub>o</sub> 的通道数据 (2D₀~2D₃)", body: "• AB=00 → 进位恒 0 → <strong><code>2D₀ = 0</code></strong><br>• AB=01 → 进位等于 C<sub>i</sub> → <strong><code>2D₁ = C<sub>i</sub></code></strong><br>• AB=10 → 进位等于 C<sub>i</sub> → <strong><code>2D₂ = C<sub>i</sub></code></strong><br>• AB=11 → 进位恒 1 → <strong><code>2D₃ = 1</code></strong>" }
+        ],
+        rubric: "🎯 采分点：74HC153 两个 4 选 1 MUX 共用同一组地址脚，正好同时算 S 和 Co，只需外加 1 个非门产生 Cᵢ' 即可！"
+      }
     ]
   },
   {
@@ -271,6 +425,48 @@ window.LECTURES.push(
         answer: 2,
         explain: "Qⁿ⁺¹ = D = (Qⁿ)'，每次有效沿状态都取反，周期变成时钟的 2 倍，即二分频。",
         hook: "D 接 Q' 就变 T'，来个时钟翻一回（二分频）。"
+      }
+    ],
+    bigProblems: [
+      {
+        title: "大题 1：带异步置位 SD'、清零 RD' 的上升沿 D 触发器画波形题",
+        type: "波形画图大题 · 10分",
+        stem: "已知 74HC74 为<strong>上升沿触发</strong> D 触发器，具有低电平有效的异步置 1 端 <code>S<sub>D</sub>'</code> 和异步清 0 端 <code>R<sub>D</sub>'</code>。初态 <code>Q = 0</code>，各信号在第 1~5 个 CP 周期（上升沿位于 t₁, t₂, t₃, t₄）的取值如下：<br>• 第1拍（t₁前）：<code>S<sub>D</sub>'=1, R<sub>D</sub>'=1, D=1</code>；在 t₁~t₂ 中间某时刻 <code>R<sub>D</sub>'</code> 出现一个负脉冲（变 0 再回 1）；<br>• 第2拍（t₂时）：<code>S<sub>D</sub>'=1, R<sub>D</sub>'=1, D=1</code>；<br>• 第3拍（t₃前）：<code>S<sub>D</sub>'=0</code> 一直持续到 t₃ 之后才变回 1，此时 <code>D=0</code>；<br>• 第4拍（t₄时）：<code>S<sub>D</sub>'=1, R<sub>D</sub>'=1, D=0</code>。<br>请逐段画出输出端 <code>Q</code> 的准确波形！",
+        diagram: `<svg width="340" height="128" viewBox="0 0 340 128" style="display:block;margin:0 auto;" class="mono">
+          <text x="6" y="24" fill="var(--muted)" font-size="11" font-weight="700">CP</text>
+          <path d="M 40 28 L 70 28 L 70 10 L 105 10 L 105 28 L 140 28 L 140 10 L 175 10 L 175 28 L 210 28 L 210 10 L 245 10 L 245 28 L 280 28 L 280 10 L 315 10 L 315 28" fill="none" stroke="var(--muted)" stroke-width="2"/>
+          <line x1="70" y1="6" x2="70" y2="122" stroke="var(--warning)" stroke-dasharray="3 3"/><text x="72" y="14" fill="var(--warning)" font-size="10">t₁↑</text>
+          <line x1="140" y1="6" x2="140" y2="122" stroke="var(--warning)" stroke-dasharray="3 3"/><text x="142" y="14" fill="var(--warning)" font-size="10">t₂↑</text>
+          <line x1="210" y1="6" x2="210" y2="122" stroke="var(--warning)" stroke-dasharray="3 3"/><text x="212" y="14" fill="var(--warning)" font-size="10">t₃↑</text>
+          <line x1="280" y1="6" x2="280" y2="122" stroke="var(--warning)" stroke-dasharray="3 3"/><text x="282" y="14" fill="var(--warning)" font-size="10">t₄↑</text>
+          <text x="6" y="50" fill="var(--primary)" font-size="11" font-weight="700">D</text>
+          <path d="M 40 38 L 190 38 L 190 54 L 325 54" fill="none" stroke="var(--primary)" stroke-width="2"/>
+          <text x="6" y="76" fill="var(--danger)" font-size="11" font-weight="700">RD'</text>
+          <path d="M 40 62 L 100 62 L 100 78 L 122 78 L 122 62 L 325 62" fill="none" stroke="var(--danger)" stroke-width="2"/>
+          <text x="6" y="102" fill="var(--warning)" font-size="11" font-weight="700">SD'</text>
+          <path d="M 40 88 L 188 88 L 188 104 L 228 104 L 228 88 L 325 88" fill="none" stroke="var(--warning)" stroke-width="2"/>
+          <text x="6" y="122" fill="var(--success)" font-size="11" font-weight="800">Q答案</text>
+          <path d="M 40 124 L 70 124 L 70 110 L 100 110 L 100 124 L 140 124 L 140 110 L 280 110 L 280 124 L 325 124" fill="none" stroke="var(--success)" stroke-width="2.8"/>
+        </svg>`,
+        hint: "先画异步脉冲（RD'=0 立刻变 0，SD'=0 立刻变 1），再看没被异步强行接管的那些上升沿 t₁, t₂, t₃, t₄！",
+        steps: [
+          { t: "第 1 步：t₁ 上升沿之前与 t₁ 处", body: "初态 Q=0；t₁ 上升沿时 S<sub>D</sub>'=R<sub>D</sub>'=1 且 D=1，故在 <code>t₁↑</code> 瞬间 Q 跳变为 <strong>1</strong>。" },
+          { t: "第 2 步：t₁~t₂ 之间的 RD' 负脉冲（异步优先！）", body: "异步清零 R<sub>D</sub>' 变 0 时，<strong>不等时钟</strong>，Q 立刻瞬间被清成 <strong>0</strong>；R<sub>D</sub>' 恢复 1 后 Q 保持 0 直到 t₂。" },
+          { t: "第 3 步：t₂↑ 与 SD' 负脉冲及 t₃↑", body: "• <code>t₂↑</code> 时 D=1，Q 重新跳变为 <strong>1</strong>；<br>• t₃ 前 S<sub>D</sub>' 变 0 强制置 1（此时 Q 本来就是 1，继续保持 1）；<br>• <code>t₃↑</code> 时虽然 D=0，但 <strong>S<sub>D</sub>' 仍处于 0 有效状态</strong>！异步优先于时钟，所以 Q <strong>继续保持 1</strong>，不会被 D=0 清零！" },
+          { t: "第 4 步：t₄↑ 处", body: "此时 S<sub>D</sub>', R<sub>D</sub>' 均已恢复 1，<code>t₄↑</code> 采样 D=0，Q 终于落回 <strong>0</strong>。" }
+        ],
+        rubric: "🎯 必丢分陷阱：第 t₃↑ 处 SD' 依然为 0，异步优先级高于 CP，Q 绝对不能随 D=0 掉下来！"
+      },
+      {
+        title: "大题 2：下降沿 JK 触发器波形逐拍分析（康华光 5.5 例题）",
+        type: "波形画图大题 · 10分",
+        stem: "设<strong>下降沿触发</strong>的 JK 触发器初态 <code>Q = 0</code>，现输入 5 个时钟脉冲，在每个 CP 下降沿（t₁↓ ~ t₅↓）到来前瞬间，(J, K) 的值依次为：<br>• t₁↓：(J=1, K=0)<br>• t₂↓：(J=1, K=1)<br>• t₃↓：(J=0, K=0)<br>• t₄↓：(J=0, K=1)<br>• t₅↓：(J=1, K=1)<br>试求每个时钟周期后 Q 的状态序列，并指出如果改用上升沿 JK 触发器结果有何不同？",
+        hint: "背牢 JK 四句口诀：10 置 1，11 翻转，00 保持，01 清 0，只在每个下降沿才改变状态！",
+        steps: [
+          { t: "第 1 步：逐拍代入 JK 功能表", body: "• 初态：<code>Q = 0</code><br>• <code>t₁↓</code> (J=1, K=0 置1) → <code>Q = 1</code><br>• <code>t₂↓</code> (J=1, K=1 翻转) → <code>Q = 0</code><br>• <code>t₃↓</code> (J=0, K=0 保持) → <code>Q = 0</code><br>• <code>t₄↓</code> (J=0, K=1 置0) → <code>Q = 0</code><br>• <code>t₅↓</code> (J=1, K=1 翻转) → <code>Q = 1</code>" },
+          { t: "第 2 步：总结输出序列与上升沿对比", body: "5 拍后的状态序列为 <code>0 → 1 → 0 → 0 → 0 → 1</code>。若改用上升沿触发器，则应改读取每次 <strong>CP↑ 上升沿到来前瞬间</strong> 的 J、K 电平，跳变沿也全部前移半个周期。" }
+        ],
+        rubric: "🎯 阅卷采分点：波形图的虚线对准线必须准确落在「下降沿」，且若 J/K 恰好在下降沿同步跳变，触发器读取的是跳变「前」的稳态值。"
       }
     ]
   }

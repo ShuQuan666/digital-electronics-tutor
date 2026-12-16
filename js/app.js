@@ -14,7 +14,8 @@
       theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
       completed: [],
       quizAnswers: {}, // { "1-0": chosenIdx }
-      mistakes: []     // [{ key: "1-0", lecId: 1, qIdx: 0, chosen: 2 }]
+      mistakes: [],    // [{ key: "1-0", lecId: 1, qIdx: 0, chosen: 2 }]
+      savedBigProblems: [] // ["6-0", "9-2"]
     };
   }
 
@@ -74,7 +75,7 @@
     const pct = Math.round((doneCount / lectures.length) * 100);
     document.getElementById("sidebar-progress-text").textContent = `${doneCount} / ${lectures.length} 讲`;
     document.getElementById("sidebar-progress-fill").style.width = `${pct}%`;
-    document.getElementById("mistake-count-badge").textContent = state.mistakes.length;
+    document.getElementById("mistake-count-badge").textContent = state.mistakes.length + (state.savedBigProblems || []).length;
 
     document.querySelectorAll(".filter-btn").forEach(b => {
       b.classList.toggle("active", b.dataset.filter === filterMode);
@@ -180,6 +181,7 @@
                 </div>
                 <strong style="display:block;margin:4px 0;font-size:15px;">第${l.id}讲 · ${l.title}</strong>
                 <div class="muted" style="font-size:13px;">${l.summary}</div>
+                ${l.bigProblems && l.bigProblems.length ? `<div style="margin-top:6px;"><span class="badge badge-base">🏆 含 ${l.bigProblems.length} 道综合大题</span></div>` : ""}
               </div>`;
           }).join("")}
         </div>
@@ -241,19 +243,20 @@
   }
 
   function renderMistakes(main) {
+    const savedBps = state.savedBigProblems || [];
     main.innerHTML = `
       <section class="card">
         <div class="w-between">
           <div>
-            <h1 style="margin:0 0 4px;font-size:20px;">📌 我的专属错题纠偏本</h1>
-            <p class="muted" style="margin:0;">每道做错的自测题都会带着「1 句话避坑口诀」自动存放在这里，随时复盘清零。</p>
+            <h1 style="margin:0 0 4px;font-size:20px;">📌 我的专属错题与大题二刷本</h1>
+            <p class="muted" style="margin:0;">做错的选择题与你手动收藏的「期末综合大题」都会存放在这里，随时复盘清零。</p>
           </div>
-          ${state.mistakes.length ? `<button id="clr-mistakes" class="btn btn-sm">清空全部记录</button>` : ""}
+          ${state.mistakes.length ? `<button id="clr-mistakes" class="btn btn-sm">清空错题记录</button>` : ""}
         </div>
       </section>
       <div id="mistake-list">
         ${state.mistakes.length === 0
-          ? `<div class="card muted">🎉 目前还没有错题记录！快去各讲末尾做过关自测检验一下吧。</div>`
+          ? `<div class="card muted">🎉 目前还没有选择错题记录！</div>`
           : state.mistakes.map(m => {
               const lec = lectures.find(l => l.id === m.lecId);
               const qObj = lec && lec.quiz[m.qIdx];
@@ -277,6 +280,26 @@
                 </div>`;
             }).join("")}
       </div>
+      <section class="card">
+        <h2 style="margin:0 0 8px;font-size:17px;">🏆 我收藏的大题二刷清单（${savedBps.length} 题）</h2>
+        ${savedBps.length === 0
+          ? `<div class="muted">暂无收藏大题。在各章节的「期末典型大题精练」点击「📌 收藏二刷」即可加入。</div>`
+          : savedBps.map(bpKey => {
+              const [lid, bidx] = bpKey.split("-").map(Number);
+              const lec = lectures.find(l => l.id === lid);
+              const bp = lec && lec.bigProblems && lec.bigProblems[bidx];
+              if (!bp) return "";
+              return `<div class="w-panel" style="margin-bottom:8px;">
+                <div class="w-between">
+                  <div><strong>第${lec.id}讲 · ${bp.title}</strong> <span class="muted">(${bp.type})</span></div>
+                  <div class="w-row">
+                    <button class="btn btn-sm btn-primary" data-jump="${lec.id}">前往练习</button>
+                    <button class="btn btn-sm" data-del-bp="${bpKey}">移出</button>
+                  </div>
+                </div>
+              </div>`;
+            }).join("")}
+      </section>
     `;
 
     const clr = main.querySelector("#clr-mistakes");
@@ -285,6 +308,13 @@
     main.querySelectorAll("[data-del]").forEach(b => {
       b.onclick = () => {
         state.mistakes = state.mistakes.filter(x => x.key !== b.dataset.del);
+        saveState();
+        renderAll();
+      };
+    });
+    main.querySelectorAll("[data-del-bp]").forEach(b => {
+      b.onclick = () => {
+        state.savedBigProblems = (state.savedBigProblems || []).filter(k => k !== b.dataset.delBp);
         saveState();
         renderAll();
       };
@@ -381,6 +411,15 @@
           </details>
         </section>` : ""}
 
+      ${lec.bigProblems && lec.bigProblems.length ? `
+        <section class="card" style="${lec.level === 'core' ? 'border-color:var(--core);' : ''}">
+          <div class="w-between" style="margin-bottom:10px;">
+            <h2 style="margin:0;font-size:18px;">🏆 第${lec.id}讲 · 期末典型大题精练（共 ${lec.bigProblems.length} 题）</h2>
+            <span class="muted">建议先自己在纸上写，再逐点击破步骤</span>
+          </div>
+          <div id="big-prob-box"></div>
+        </section>` : ""}
+
       <section class="card">
         <div class="w-between" style="margin-bottom:10px;">
           <h2 style="margin:0;font-size:18px;">📝 第${lec.id}讲过关自测（共 ${lec.quiz.length} 题）</h2>
@@ -402,6 +441,78 @@
         if (target) widgets[m.widgetId](target, widgetHelpers);
       }
     });
+
+    // Render Big Problems (step-by-step progressive reveal)
+    if (lec.bigProblems && lec.bigProblems.length) {
+      const bpBox = main.querySelector("#big-prob-box");
+      const bpState = lec.bigProblems.map(() => ({ hint: false, shown: 0 }));
+
+      function renderBigProblems() {
+        const savedList = state.savedBigProblems || [];
+        bpBox.innerHTML = lec.bigProblems.map((bp, bi) => {
+          const st = bpState[bi];
+          const bpKey = `${lec.id}-${bi}`;
+          const isSaved = savedList.includes(bpKey);
+          const total = bp.steps.length;
+          return `
+            <div class="big-problem-card ${lec.level === 'core' ? 'is-core-bp' : ''}">
+              <div class="w-between">
+                <strong style="font-size:15px;">${bp.title}</strong>
+                <div class="w-row">
+                  <span class="badge ${lec.level === 'core' ? 'badge-core' : 'badge-base'}">${bp.type}</span>
+                  <button class="btn btn-sm ${isSaved ? 'btn-warn' : ''}" data-bp-save="${bpKey}">${isSaved ? "★ 已收藏二刷" : "📌 收藏二刷"}</button>
+                </div>
+              </div>
+              <div class="bp-stem">${bp.stem}</div>
+              ${bp.diagram ? `<div class="bp-diagram">${bp.diagram}</div>` : ""}
+              <div class="w-row">
+                <button class="btn btn-sm" data-bp-hint="${bi}">${st.hint ? "隐藏思路提示" : "💡 看思路提示"}</button>
+                ${st.shown < total
+                  ? `<button class="btn btn-sm btn-primary" data-bp-next="${bi}">👣 ${st.shown === 0 ? "展开第 1 步" : `展开第 ${st.shown + 1} 步`} (${st.shown}/${total})</button>`
+                  : ""}
+                <button class="btn btn-sm btn-sec" data-bp-all="${bi}">${st.shown >= total ? "🔄 收起重做" : "📖 一键看全解"}</button>
+              </div>
+              ${st.hint ? `<div class="bp-hint"><strong>💡 解题切入点：</strong>${bp.hint}</div>` : ""}
+              ${st.shown > 0 ? `
+                <div class="bp-steps">
+                  ${bp.steps.slice(0, st.shown).map(s => `
+                    <div class="bp-step">
+                      <div class="bp-step-title">${s.t}</div>
+                      <div>${s.body}</div>
+                    </div>`).join("")}
+                  ${st.shown >= total && bp.rubric ? `<div class="bp-rubric">${bp.rubric}</div>` : ""}
+                </div>` : ""}
+            </div>`;
+        }).join("");
+
+        bpBox.querySelectorAll("[data-bp-hint]").forEach(b => {
+          b.onclick = () => { const i = Number(b.dataset.bpHint); bpState[i].hint = !bpState[i].hint; renderBigProblems(); };
+        });
+        bpBox.querySelectorAll("[data-bp-next]").forEach(b => {
+          b.onclick = () => { const i = Number(b.dataset.bpNext); bpState[i].shown = Math.min(lec.bigProblems[i].steps.length, bpState[i].shown + 1); renderBigProblems(); };
+        });
+        bpBox.querySelectorAll("[data-bp-all]").forEach(b => {
+          b.onclick = () => {
+            const i = Number(b.dataset.bpAll);
+            const tot = lec.bigProblems[i].steps.length;
+            bpState[i].shown = bpState[i].shown >= tot ? 0 : tot;
+            renderBigProblems();
+          };
+        });
+        bpBox.querySelectorAll("[data-bp-save]").forEach(b => {
+          b.onclick = () => {
+            const k = b.dataset.bpSave;
+            state.savedBigProblems = state.savedBigProblems || [];
+            if (state.savedBigProblems.includes(k)) state.savedBigProblems = state.savedBigProblems.filter(x => x !== k);
+            else state.savedBigProblems.push(k);
+            saveState();
+            renderSidebar();
+            renderBigProblems();
+          };
+        });
+      }
+      renderBigProblems();
+    }
 
     // Render Quiz
     const qBox = main.querySelector("#quiz-box");
