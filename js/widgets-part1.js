@@ -413,22 +413,109 @@ window.WIDGETS["w-lec1-codes"] = function (container, helpers) {
 /* Lecture 2 - Widget: 7 Logic Gates + Staircase Dual-Switch Lamp Lab + Live Waveform */
 window.WIDGETS["w-lec2-gates"] = function (container) {
   const gates = {
-    AND:  { name: "与门 (AND)", expr: "L = A · B", fn: (a, b) => a & b, tip: "两把串联的锁：必须 A=1 且 B=1，灯才亮。" },
-    OR:   { name: "或门 (OR)", expr: "L = A + B", fn: (a, b) => a | b, tip: "两扇并联的门：只要有一个开关为 1，灯就亮。" },
-    NOT:  { name: "非门 (NOT)", expr: "L = A'（仅看 A）", fn: (a) => a ^ 1, tip: "反相器：输入 0 出 1，输入 1 出 0（忽略 B）。" },
-    NAND: { name: "与非门 (NAND)", expr: "L = (A · B)'", fn: (a, b) => (a & b) ^ 1, tip: "与门再取反：有 0 出 1，全 1 出 0（数字芯片主力门！）。" },
-    NOR:  { name: "或非门 (NOR)", expr: "L = (A + B)'", fn: (a, b) => (a | b) ^ 1, tip: "或门再取反：有 1 出 0，全 0 出 1。" },
-    XOR:  { name: "异或门 (XOR / 楼道双控灯)", expr: "L = A ⊕ B", fn: (a, b) => a ^ b, tip: "楼道双控灯原理：A 和 B 状态不同（一个上拨、一个下拨）灯才亮，拨动任意开关都会翻转灯的状态！" },
-    XNOR: { name: "同或门 (XNOR)", expr: "L = A ⊙ B", fn: (a, b) => (a ^ b) ^ 1, tip: "相等比较器：A 和 B 状态相同时输出 1。" }
+    AND:  { name: "与门 (AND)", short: "与门", expr: "L = A · B", fn: (a, b) => a & b, shape: "外观记忆：平背 + 半圆弧，像大写字母 D（国标框内写 &）。", tip: "两把串联的锁：必须 A=1 且 B=1，灯才亮。" },
+    OR:   { name: "或门 (OR)", short: "或门", expr: "L = A + B", fn: (a, b) => a | b, shape: "外观记忆：内凹弧背 + 尖头盾牌形（国标框内写 ≥1）。", tip: "两扇并联的门：只要有一个开关为 1，灯就亮。" },
+    NOT:  { name: "非门 (NOT)", short: "非门", expr: "L = A'", fn: (a) => a ^ 1, shape: "外观记忆：单输入三角形 + 尖端小圆圈 ○ 代表取反（国标框内写 1 + 外圈 ○）。", tip: "反相器：输入 0 出 1，输入 1 出 0（单输入，忽略 B）。" },
+    NAND: { name: "与非门 (NAND)", short: "与非门", expr: "L = (A · B)'", fn: (a, b) => (a & b) ^ 1, shape: "外观记忆：与门 D 形 + 输出端小圆圈 ○（先与后非，国标 & + ○）。", tip: "与门再取反：有 0 出 1，全 1 出 0（数字芯片主力门！）。" },
+    NOR:  { name: "或非门 (NOR)", short: "或非门", expr: "L = (A + B)'", fn: (a, b) => (a | b) ^ 1, shape: "外观记忆：或门尖盾 + 输出端小圆圈 ○（先或后非，国标 ≥1 + ○）。", tip: "或门再取反：有 1 出 0，全 0 出 1。" },
+    XOR:  { name: "异或门 (XOR / 楼道双控灯)", short: "异或门", expr: "L = A ⊕ B", fn: (a, b) => a ^ b, shape: "外观记忆：或门背后多画一条平行弧线 = 双弧月牙（国标框内写 =1）。", tip: "楼道双控灯原理：A 和 B 状态不同（一个上拨、一个下拨）灯才亮，拨动任意开关都会翻转灯的状态！" },
+    XNOR: { name: "同或门 (XNOR)", short: "同或门", expr: "L = A ⊙ B", fn: (a, b) => (a ^ b) ^ 1, shape: "外观记忆：异或双弧月牙 + 输出端小圆圈 ○（异或取反，国标 =1 + ○）。", tip: "相等比较器：A 和 B 状态相同时输出 1。" }
   };
 
-  let curGate = "XOR", A = 0, B = 1;
+  let curGate = "XOR", symStyle = "ansi", A = 0, B = 1;
   let history = [
     { a: 0, b: 0 }, { a: 0, b: 1 }, { a: 1, b: 1 }, { a: 1, b: 0 }, { a: 0, b: 1 }
   ];
 
+  function drawGateBody(gateKey, style) {
+    const stroke = "var(--text)";
+    const fill = "var(--surface-2)";
+    const bubbleFill = "var(--surface)";
+    const isSingle = gateKey === "NOT";
+
+    if (style === "gb") {
+      const qual = { AND: "&", NAND: "&", OR: "≥1", NOR: "≥1", NOT: "1", XOR: "=1", XNOR: "=1" }[gateKey];
+      const hasBubble = ["NOT", "NAND", "NOR", "XNOR"].includes(gateKey);
+      const bodySvg = `
+        <rect x="98" y="20" width="58" height="64" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+        <text x="127" y="58" text-anchor="middle" fill="${stroke}" font-size="18" font-weight="800">${qual}</text>
+        ${hasBubble ? `<circle cx="162" cy="52" r="6" fill="${bubbleFill}" stroke="${stroke}" stroke-width="2.5"/>` : ""}`;
+      return { bodySvg, inX: 98, outX: hasBubble ? 168 : 156, isSingle };
+    }
+
+    switch (gateKey) {
+      case "AND":
+        return {
+          bodySvg: `<path d="M 96 20 L 130 20 A 32 32 0 0 1 130 84 L 96 84 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>`,
+          inX: 96, outX: 162, isSingle: false
+        };
+      case "NAND":
+        return {
+          bodySvg: `
+            <path d="M 96 20 L 126 20 A 32 32 0 0 1 126 84 L 96 84 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="164" cy="52" r="6" fill="${bubbleFill}" stroke="${stroke}" stroke-width="2.5"/>`,
+          inX: 96, outX: 170, isSingle: false
+        };
+      case "OR":
+        return {
+          bodySvg: `<path d="M 92 20 Q 108 52 92 84 Q 134 84 164 52 Q 134 20 92 20 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>`,
+          inX: 100, outX: 164, isSingle: false
+        };
+      case "NOR":
+        return {
+          bodySvg: `
+            <path d="M 92 20 Q 108 52 92 84 Q 132 84 160 52 Q 132 20 92 20 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="166" cy="52" r="6" fill="${bubbleFill}" stroke="${stroke}" stroke-width="2.5"/>`,
+          inX: 100, outX: 172, isSingle: false
+        };
+      case "XOR":
+        return {
+          bodySvg: `
+            <path d="M 84 20 Q 100 52 84 84" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M 94 20 Q 110 52 94 84 Q 136 84 164 52 Q 136 20 94 20 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>`,
+          inX: 92, outX: 164, isSingle: false
+        };
+      case "XNOR":
+        return {
+          bodySvg: `
+            <path d="M 84 20 Q 100 52 84 84" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M 94 20 Q 110 52 94 84 Q 134 84 160 52 Q 134 20 94 20 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="166" cy="52" r="6" fill="${bubbleFill}" stroke="${stroke}" stroke-width="2.5"/>`,
+          inX: 92, outX: 172, isSingle: false
+        };
+      case "NOT":
+      default:
+        return {
+          bodySvg: `
+            <path d="M 102 22 L 154 52 L 102 82 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="160" cy="52" r="6" fill="${bubbleFill}" stroke="${stroke}" stroke-width="2.5"/>`,
+          inX: 102, outX: 166, isSingle: true
+        };
+    }
+  }
+
+  function renderMiniGate(gateKey, style) {
+    const geom = drawGateBody(gateKey, style);
+    const wires = geom.isSingle
+      ? `<line x1="74" y1="52" x2="${geom.inX}" y2="52" stroke="var(--muted)" stroke-width="2.5"/>`
+      : `<line x1="74" y1="34" x2="${geom.inX}" y2="34" stroke="var(--muted)" stroke-width="2.5"/>
+         <line x1="74" y1="70" x2="${geom.inX}" y2="70" stroke="var(--muted)" stroke-width="2.5"/>`;
+    return `<svg width="62" height="42" viewBox="70 12 115 80" style="display:block;margin:0 auto;">
+      ${wires}
+      ${geom.bodySvg}
+      <line x1="${geom.outX}" y1="52" x2="182" y2="52" stroke="var(--muted)" stroke-width="2.5"/>
+    </svg>`;
+  }
+
   container.innerHTML = `
-    <div class="w-row" style="margin-bottom:10px;" id="l2-gate-btns"></div>
+    <div class="w-between" style="margin-bottom:8px;">
+      <span class="muted">点击任意逻辑门符号卡片切换（已完整展现 7 种门外观）：</span>
+      <div class="w-row">
+        <button id="l2-st-ansi" class="btn btn-sm btn-primary">🎨 特征形状（国际/曾用）</button>
+        <button id="l2-st-gb" class="btn btn-sm">📐 国标矩形（GB）</button>
+      </div>
+    </div>
+    <div id="l2-gate-btns" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-bottom:10px;"></div>
     <div class="w-grid-2">
       <div class="w-panel">
         <div class="w-between" style="margin-bottom:8px;">
@@ -440,7 +527,8 @@ window.WIDGETS["w-lec2-gates"] = function (container) {
           <button id="l2-tog-b" class="btn btn-sm">输入 B = 1</button>
         </div>
         <div id="l2-svg-box" class="scroll-x"></div>
-        <div id="l2-tip" class="muted" style="margin-top:6px;"></div>
+        <div id="l2-shape-tip" style="margin-top:6px;font-size:12px;color:var(--primary);font-weight:600;"></div>
+        <div id="l2-tip" class="muted" style="margin-top:4px;"></div>
       </div>
       <div class="w-panel">
         <strong style="display:block;margin-bottom:6px;">实时真值表（高亮当前行）</strong>
@@ -458,15 +546,6 @@ window.WIDGETS["w-lec2-gates"] = function (container) {
       <div id="l2-wave" class="scroll-x"></div>
     </div>
   `;
-
-  const btnBox = container.querySelector("#l2-gate-btns");
-  Object.keys(gates).forEach(k => {
-    const b = document.createElement("button");
-    b.className = "w-tab" + (k === curGate ? " active" : "");
-    b.textContent = gates[k].name.split(" ")[0];
-    b.onclick = () => { curGate = k; render(); };
-    btnBox.appendChild(b);
-  });
 
   function renderWave(fn) {
     const stepW = 46, padL = 44, w = padL + history.length * stepW + 14;
@@ -500,9 +579,26 @@ window.WIDGETS["w-lec2-gates"] = function (container) {
   function render() {
     const g = gates[curGate];
     const L = g.fn(A, B);
-    Array.from(btnBox.children).forEach((b, idx) => b.classList.toggle("active", Object.keys(gates)[idx] === curGate));
+
+    container.querySelector("#l2-st-ansi").className = "btn btn-sm " + (symStyle === "ansi" ? "btn-primary" : "btn-sec");
+    container.querySelector("#l2-st-gb").className = "btn btn-sm " + (symStyle === "gb" ? "btn-primary" : "btn-sec");
+
+    const btnBox = container.querySelector("#l2-gate-btns");
+    btnBox.innerHTML = Object.keys(gates).map(k => {
+      const active = k === curGate;
+      return `<button data-gk="${k}" style="padding:6px 4px;border-radius:9px;cursor:pointer;border:2px solid ${active ? 'var(--primary)' : 'var(--border)'};background:${active ? 'var(--primary-soft)' : 'var(--surface)'};color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px;">
+        ${renderMiniGate(k, symStyle)}
+        <span style="font-size:12px;font-weight:700;">${gates[k].short}</span>
+        <span class="mono muted" style="font-size:10px;">${k}</span>
+      </button>`;
+    }).join("");
+    btnBox.querySelectorAll("button[data-gk]").forEach(b => {
+      b.onclick = () => { curGate = b.dataset.gk; render(); };
+    });
+
     container.querySelector("#l2-title").textContent = g.name;
     container.querySelector("#l2-expr").textContent = g.expr;
+    container.querySelector("#l2-shape-tip").textContent = g.shape;
     container.querySelector("#l2-tip").textContent = g.tip;
 
     const ba = container.querySelector("#l2-tog-a");
@@ -516,18 +612,23 @@ window.WIDGETS["w-lec2-gates"] = function (container) {
     const ca = A ? "var(--primary)" : "var(--muted)";
     const cb = (curGate === "NOT" ? "var(--border)" : (B ? "var(--primary)" : "var(--muted)"));
     const cl = L ? "var(--success)" : "var(--muted)";
-    const labelMap = { AND: "&", OR: "≥1", NOT: "1", NAND: "&○", NOR: "≥1○", XOR: "=1", XNOR: "=1○" };
+    const geom = drawGateBody(curGate, symStyle);
+
+    const inputWires = geom.isSingle
+      ? `<line x1="44" y1="52" x2="${geom.inX}" y2="52" stroke="${ca}" stroke-width="3.2"/>
+         <text x="6" y="56" fill="${ca}" font-size="13" font-weight="800">A=${A}</text>`
+      : `<line x1="44" y1="34" x2="${geom.inX}" y2="34" stroke="${ca}" stroke-width="3.2"/>
+         <text x="6" y="38" fill="${ca}" font-size="13" font-weight="800">A=${A}</text>
+         <line x1="44" y1="70" x2="${geom.inX}" y2="70" stroke="${cb}" stroke-width="3.2"/>
+         <text x="6" y="74" fill="${cb}" font-size="13" font-weight="800">B=${B}</text>`;
 
     container.querySelector("#l2-svg-box").innerHTML = `
-      <svg width="280" height="104" viewBox="0 0 280 104" style="display:block;">
-        <line x1="20" y1="32" x2="96" y2="32" stroke="${ca}" stroke-width="3"/>
-        <text x="6" y="36" fill="${ca}" font-size="13" font-weight="700">A=${A}</text>
-        ${curGate !== "NOT" ? `<line x1="20" y1="72" x2="96" y2="72" stroke="${cb}" stroke-width="3"/><text x="6" y="76" fill="${cb}" font-size="13" font-weight="700">B=${B}</text>` : ""}
-        <rect x="96" y="18" width="66" height="68" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="2"/>
-        <text x="129" y="57" text-anchor="middle" fill="var(--text)" font-size="16" font-weight="800">${labelMap[curGate]}</text>
-        <line x1="162" y1="52" x2="215" y2="52" stroke="${cl}" stroke-width="3.5"/>
-        <circle cx="236" cy="52" r="18" fill="${L ? 'var(--warning)' : 'var(--surface-2)'}" stroke="${cl}" stroke-width="2.5"/>
-        <text x="236" y="57" text-anchor="middle" fill="${L ? '#fff' : 'var(--muted)'}" font-size="13" font-weight="800">${L ? "亮(1)" : "灭(0)"}</text>
+      <svg width="286" height="106" viewBox="0 0 286 106" style="display:block;margin:0 auto;">
+        ${inputWires}
+        ${geom.bodySvg}
+        <line x1="${geom.outX}" y1="52" x2="218" y2="52" stroke="${cl}" stroke-width="3.5"/>
+        <circle cx="242" cy="52" r="20" fill="${L ? 'var(--warning)' : 'var(--surface-2)'}" stroke="${cl}" stroke-width="2.5"/>
+        <text x="242" y="57" text-anchor="middle" fill="${L ? '#fff' : 'var(--muted)'}" font-size="13" font-weight="800">${L ? "亮(1)" : "灭(0)"}</text>
       </svg>`;
 
     const rows = [[0,0],[0,1],[1,0],[1,1]];
@@ -539,6 +640,8 @@ window.WIDGETS["w-lec2-gates"] = function (container) {
     container.querySelector("#l2-wave").innerHTML = renderWave(g.fn);
   }
 
+  container.querySelector("#l2-st-ansi").onclick = () => { symStyle = "ansi"; render(); };
+  container.querySelector("#l2-st-gb").onclick = () => { symStyle = "gb"; render(); };
   container.querySelector("#l2-tog-a").onclick = () => { A ^= 1; history = history.slice(-6).concat({ a: A, b: B }); render(); };
   container.querySelector("#l2-tog-b").onclick = () => { B ^= 1; history = history.slice(-6).concat({ a: A, b: B }); render(); };
   render();
