@@ -816,3 +816,310 @@ window.WIDGETS["w-lec8-ff"] = function (container) {
   container.querySelector("#ff-q0").onclick = () => { initQ ^= 1; render(); };
   render();
 };
+
+/* Lecture 7 - Widget 3: 74HC4511 Seven-Segment, 74HC85 Comparator, 74HC283 Adder */
+window.WIDGETS["w-lec7-msi"] = function (container) {
+  let tab = "4511";
+  let bcd = 5, lt = 1, bi = 1, le = 0, latched = 5;
+  const segTable = {
+    0:[1,1,1,1,1,1,0], 1:[0,1,1,0,0,0,0], 2:[1,1,0,1,1,0,1], 3:[1,1,1,1,0,0,1], 4:[0,1,1,0,0,1,1],
+    5:[1,0,1,1,0,1,1], 6:[1,0,1,1,1,1,1], 7:[1,1,1,0,0,0,0], 8:[1,1,1,1,1,1,1], 9:[1,1,1,1,0,1,1]
+  };
+  const segNames = ["a","b","c","d","e","f","g"];
+  let cmpA = 9, cmpB = 5, iGt = 0, iEq = 1, iLt = 0;
+  let mode283 = "add", addA = 6, addB = 3, c0 = 0;
+  const bin4 = n => n.toString(2).padStart(4, "0");
+
+  container.innerHTML = `
+    <div class="w-tabs">
+      <button class="w-tab active" data-t="4511">74HC4511（七段显示译码）</button>
+      <button class="w-tab" data-t="85">74HC85（4位数值比较器）</button>
+      <button class="w-tab" data-t="283">74HC283（超前进位加法器）</button>
+    </div>
+    <div id="m7-p4511">
+      <div class="w-between" style="margin-bottom:8px;">
+        <div class="w-row">
+          <button id="m7-dp" class="btn btn-sm">-1</button>
+          <strong id="m7-dv" class="mono" style="color:var(--primary);">5 (0101)</strong>
+          <button id="m7-dn" class="btn btn-sm btn-primary">+1</button>
+          <button id="m7-d12" class="btn btn-sm">试伪码12</button>
+        </div>
+        <div class="w-row">
+          <button id="m7-lt" class="btn btn-sm"></button>
+          <button id="m7-bi" class="btn btn-sm"></button>
+          <button id="m7-le" class="btn btn-sm"></button>
+        </div>
+      </div>
+      <div class="w-panel scroll-x" id="m7-svg4511"></div>
+      <div id="m7-msg4511" class="muted" style="margin-top:6px;"></div>
+    </div>
+    <div id="m7-p85" class="hidden">
+      <div class="w-between" style="margin-bottom:8px;">
+        <div class="w-row mono">
+          <label class="w-row">A=<input id="m7-ca" type="range" min="0" max="15" value="9" style="width:90px;"/><strong id="m7-cav">9</strong></label>
+          <label class="w-row">B=<input id="m7-cb" type="range" min="0" max="15" value="5" style="width:90px;"/><strong id="m7-cbv">5</strong></label>
+          <button id="m7-ceq" class="btn btn-sm">设 A=B</button>
+        </div>
+        <div class="w-row mono">
+          <span class="muted">级联：</span>
+          <button id="m7-ig" class="btn btn-sm"></button>
+          <button id="m7-ie" class="btn btn-sm"></button>
+          <button id="m7-il" class="btn btn-sm"></button>
+        </div>
+      </div>
+      <div class="w-panel scroll-x" id="m7-svg85"></div>
+      <div id="m7-msg85" style="margin-top:6px;font-weight:700;"></div>
+    </div>
+    <div id="m7-p283" class="hidden">
+      <div class="w-between" style="margin-bottom:8px;">
+        <div class="w-row">
+          <button class="btn btn-sm m7-283m" data-m="add">普通加法</button>
+          <button class="btn btn-sm m7-283m" data-m="ex3">BCD→余3码(+0011)</button>
+          <button class="btn btn-sm m7-283m" data-m="sub">补码减法(A-B)</button>
+        </div>
+        <div class="w-row mono">
+          <label class="w-row">A=<input id="m7-aa" type="range" min="0" max="15" value="6" style="width:80px;"/><strong id="m7-aav">6</strong></label>
+          <label class="w-row">B=<input id="m7-ab" type="range" min="0" max="15" value="3" style="width:80px;"/><strong id="m7-abv">3</strong></label>
+          <button id="m7-c0" class="btn btn-sm"></button>
+        </div>
+      </div>
+      <div class="w-panel scroll-x" id="m7-svg283"></div>
+      <div id="m7-msg283" class="mono" style="margin-top:6px;font-weight:700;"></div>
+    </div>
+  `;
+
+  function render() {
+    ["4511","85","283"].forEach(k => {
+      container.querySelector("#m7-p"+k).classList.toggle("hidden", tab !== k);
+    });
+    container.querySelectorAll(".w-tab").forEach(b => b.classList.toggle("active", b.dataset.t === tab));
+
+    /* 74HC4511 */
+    if (le === 0) latched = bcd;
+    let segs = [0,0,0,0,0,0,0], stTxt = "";
+    if (lt === 0) { segs = [1,1,1,1,1,1,1]; stTxt = "灯测试(LT'=0)：无视输入，全亮 8"; }
+    else if (bi === 0) { segs = [0,0,0,0,0,0,0]; stTxt = "灭灯(BI'=0)：强制全灭"; }
+    else if (latched >= 10) { segs = [0,0,0,0,0,0,0]; stTxt = `伪码 ${latched}(${bin4(latched)})：4511自动消隐全灭`; }
+    else { segs = segTable[latched]; stTxt = le ? `锁存中(LE=1)：画面锁在 ${latched}` : `正常译码：显示十进制 ${latched}`; }
+
+    container.querySelector("#m7-dv").textContent = `${bcd} (${bin4(bcd)})`;
+    container.querySelector("#m7-lt").textContent = `LT'=${lt}`;
+    container.querySelector("#m7-lt").className = "btn btn-sm " + (lt === 0 ? "btn-warn" : "");
+    container.querySelector("#m7-bi").textContent = `BI'=${bi}`;
+    container.querySelector("#m7-bi").className = "btn btn-sm " + (bi === 0 ? "btn-core" : "");
+    container.querySelector("#m7-le").textContent = `LE=${le}`;
+    container.querySelector("#m7-le").className = "btn btn-sm " + (le === 1 ? "btn-primary" : "");
+
+    const segRects = [
+      {x:432,y:40,w:56,h:10},{x:488,y:50,w:10,h:52},{x:488,y:112,w:10,h:52},
+      {x:432,y:164,w:56,h:10},{x:422,y:112,w:10,h:52},{x:422,y:50,w:10,h:52},{x:432,y:102,w:56,h:10}
+    ];
+    container.querySelector("#m7-svg4511").innerHTML = `
+      <svg width="548" height="206" viewBox="0 0 548 206" style="display:block;margin:0 auto;" class="mono">
+        ${bin4(bcd).split("").map((b,i) => {
+          const py = 36 + i*24;
+          return `<text x="66" y="${py+4}" text-anchor="end" fill="${b==='1'?'var(--primary)':'var(--text)'}" font-size="11" font-weight="700">D${3-i}=${b}</text>
+            <line x1="72" y1="${py}" x2="128" y2="${py}" stroke="${b==='1'?'var(--primary)':'var(--muted)'}" stroke-width="2.2"/>
+            <text x="136" y="${py+4}" fill="var(--text)" font-size="10">D${3-i}</text>`;
+        }).join("")}
+        <text x="66" y="142" text-anchor="end" fill="${lt===0?'var(--warning)':'var(--muted)'}" font-size="10">LT'=${lt}</text>
+        <line x1="72" y1="138" x2="120" y2="138" stroke="${lt===0?'var(--warning)':'var(--muted)'}" stroke-width="2"/><circle cx="124" cy="138" r="3.5" fill="var(--surface)" stroke="${lt===0?'var(--warning)':'var(--muted)'}" stroke-width="1.8"/>
+        <text x="66" y="164" text-anchor="end" fill="${bi===0?'var(--danger)':'var(--muted)'}" font-size="10">BI'=${bi}</text>
+        <line x1="72" y1="160" x2="120" y2="160" stroke="${bi===0?'var(--danger)':'var(--muted)'}" stroke-width="2"/><circle cx="124" cy="160" r="3.5" fill="var(--surface)" stroke="${bi===0?'var(--danger)':'var(--muted)'}" stroke-width="1.8"/>
+        <text x="66" y="186" text-anchor="end" fill="${le===1?'var(--primary)':'var(--muted)'}" font-size="10">LE=${le}</text>
+        <line x1="72" y1="182" x2="128" y2="182" stroke="${le===1?'var(--primary)':'var(--muted)'}" stroke-width="2"/>
+        <rect x="128" y="16" width="156" height="178" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2.2"/>
+        <text x="206" y="96" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="800">74HC4511</text>
+        <text x="206" y="114" text-anchor="middle" fill="var(--muted)" font-size="10">BCD七段显示译码器</text>
+        <text x="206" y="132" text-anchor="middle" fill="var(--muted)" font-size="10">(驱动共阴极LED)</text>
+        ${segNames.map((nm,i) => {
+          const py = 32 + i*23, on = segs[i]===1;
+          return `<text x="276" y="${py+4}" text-anchor="end" fill="var(--text)" font-size="10">${nm}</text>
+            <line x1="284" y1="${py}" x2="368" y2="${py}" stroke="${on?'var(--danger)':'var(--border)'}" stroke-width="${on?2.6:1.4}"/>
+            <text x="330" y="${py-3}" fill="${on?'var(--danger)':'var(--muted)'}" font-size="9" font-weight="${on?'800':'500'}">${nm}=${segs[i]}</text>`;
+        }).join("")}
+        <rect x="404" y="22" width="114" height="168" rx="8" fill="var(--bg)" stroke="var(--border)" stroke-width="2"/>
+        ${segRects.map((r,i) => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="${segs[i]?'var(--danger)':'var(--surface-2)'}" opacity="${segs[i]?1:0.45}"/>`).join("")}
+        <text x="461" y="203" text-anchor="middle" fill="var(--muted)" font-size="10">共阴极七段数码管</text>
+      </svg>`;
+    container.querySelector("#m7-msg4511").textContent = "💡 " + stTxt;
+
+    /* 74HC85 */
+    container.querySelector("#m7-cav").textContent = cmpA;
+    container.querySelector("#m7-cbv").textContent = cmpB;
+    container.querySelector("#m7-ig").textContent = `I>:${iGt}`; container.querySelector("#m7-ig").className = "btn btn-sm " + (iGt ? "btn-primary" : "");
+    container.querySelector("#m7-ie").textContent = `I=:${iEq}`; container.querySelector("#m7-ie").className = "btn btn-sm " + (iEq ? "btn-primary" : "");
+    container.querySelector("#m7-il").textContent = `I<:${iLt}`; container.querySelector("#m7-il").className = "btn btn-sm " + (iLt ? "btn-primary" : "");
+    const bA = bin4(cmpA), bB = bin4(cmpB);
+    let diffBit = -1;
+    for (let i = 0; i < 4; i++) if (bA[i] !== bB[i]) { diffBit = 3 - i; break; }
+    const fGt = cmpA > cmpB ? 1 : (cmpA === cmpB ? iGt : 0);
+    const fEq = cmpA === cmpB ? iEq : 0;
+    const fLt = cmpA < cmpB ? 1 : (cmpA === cmpB ? iLt : 0);
+
+    container.querySelector("#m7-svg85").innerHTML = `
+      <svg width="548" height="196" viewBox="0 0 548 196" style="display:block;margin:0 auto;" class="mono">
+        ${[3,2,1,0].map((bi,idx) => {
+          const py = 26 + idx*18, isDiff = bi === diffBit;
+          return `<text x="68" y="${py+4}" text-anchor="end" fill="${isDiff?'var(--primary)':'var(--text)'}" font-size="10" font-weight="700">A${bi}=${bA[idx]}</text>
+            <line x1="74" y1="${py}" x2="148" y2="${py}" stroke="${isDiff?'var(--primary)':'var(--muted)'}" stroke-width="${isDiff?2.6:1.6}"/>
+            <text x="156" y="${py+4}" fill="var(--text)" font-size="10">A${bi}</text>
+            <text x="68" y="${py+80}" text-anchor="end" fill="${isDiff?'var(--warning)':'var(--text)'}" font-size="10" font-weight="700">B${bi}=${bB[idx]}</text>
+            <line x1="74" y1="${py+76}" x2="148" y2="${py+76}" stroke="${isDiff?'var(--warning)':'var(--muted)'}" stroke-width="${isDiff?2.6:1.6}"/>
+            <text x="156" y="${py+80}" fill="var(--text)" font-size="10">B${bi}</text>`;
+        }).join("")}
+        <text x="112" y="182" text-anchor="middle" fill="var(--muted)" font-size="9">级联 I&gt;=${iGt}, I==${iEq}, I&lt;=${iLt}</text>
+        <rect x="148" y="14" width="186" height="160" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2.4"/>
+        <text x="241" y="84" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="800">74HC85</text>
+        <text x="241" y="102" text-anchor="middle" fill="var(--muted)" font-size="11">4位数值比较器</text>
+        <text x="241" y="122" text-anchor="middle" fill="var(--primary)" font-size="11" font-weight="700">A=${cmpA}(${bA}) vs B=${cmpB}(${bB})</text>
+        ${[{lbl:"F(A>B)",val:fGt,y:52},{lbl:"F(A=B)",val:fEq,y:96},{lbl:"F(A<B)",val:fLt,y:140}].map(r => `
+          <text x="326" y="${r.y+4}" text-anchor="end" fill="var(--text)" font-size="10">${r.lbl}</text>
+          <line x1="334" y1="${r.y}" x2="416" y2="${r.y}" stroke="${r.val?'var(--success)':'var(--border)'}" stroke-width="${r.val?3:1.6}"/>
+          <circle cx="436" cy="${r.y}" r="14" fill="${r.val?'var(--success)':'var(--bg)'}" stroke="${r.val?'var(--success)':'var(--border)'}" stroke-width="2"/>
+          <text x="436" y="${r.y+4}" text-anchor="middle" fill="${r.val?'#fff':'var(--muted)'}" font-size="12" font-weight="800">${r.val}</text>
+          <text x="458" y="${r.y+4}" fill="${r.val?'var(--success)':'var(--muted)'}" font-size="11" font-weight="700">${r.lbl}</text>`).join("")}
+      </svg>`;
+    const m85 = container.querySelector("#m7-msg85");
+    if (diffBit >= 0) {
+      m85.style.color = "var(--success)";
+      m85.textContent = `✅ 最高不同位 A${diffBit} vs B${diffBit} 直接决出 ${cmpA > cmpB ? "A>B" : "A<B"}，低位与级联端忽略。`;
+    } else {
+      m85.style.color = "var(--primary)";
+      m85.textContent = `ℹ️ 4 位全等！输出直接由级联输入端 (I>=${iGt}, I==${iEq}, I<=${iLt}) 决定。`;
+    }
+
+    /* 74HC283 */
+    container.querySelectorAll(".m7-283m").forEach(b => {
+      b.className = "btn btn-sm m7-283m " + (b.dataset.m === mode283 ? "btn-primary" : "");
+    });
+    const effB = mode283 === "ex3" ? 3 : (mode283 === "sub" ? (15 ^ addB) : addB);
+    const effC0 = mode283 === "ex3" ? 0 : (mode283 === "sub" ? 1 : c0);
+    const sumAll = addA + effB + effC0, sum4 = sumAll & 15, c4 = (sumAll >> 4) & 1;
+    container.querySelector("#m7-aav").textContent = addA;
+    container.querySelector("#m7-abv").textContent = mode283 === "ex3" ? "3" : addB;
+    container.querySelector("#m7-c0").textContent = `C₀=${effC0}`;
+    container.querySelector("#m7-c0").disabled = mode283 !== "add";
+    container.querySelector("#m7-ab").disabled = mode283 === "ex3";
+
+    const bsA = bin4(addA), bsB = bin4(effB), bsS = bin4(sum4);
+    container.querySelector("#m7-svg283").innerHTML = `
+      <svg width="548" height="192" viewBox="0 0 548 192" style="display:block;margin:0 auto;" class="mono">
+        ${[3,2,1,0].map((bi,idx) => {
+          const py = 26 + idx*18;
+          return `<text x="72" y="${py+4}" text-anchor="end" fill="${bsA[idx]==='1'?'var(--primary)':'var(--text)'}" font-size="10" font-weight="700">A${bi}=${bsA[idx]}</text>
+            <line x1="78" y1="${py}" x2="150" y2="${py}" stroke="${bsA[idx]==='1'?'var(--primary)':'var(--muted)'}" stroke-width="1.8"/>
+            <text x="158" y="${py+4}" fill="var(--text)" font-size="10">A${bi}</text>
+            <text x="72" y="${py+80}" text-anchor="end" fill="${bsB[idx]==='1'?'var(--warning)':'var(--text)'}" font-size="10" font-weight="700">${mode283==='sub'?'B'+bi+"'":'B'+bi}=${bsB[idx]}</text>
+            <line x1="78" y1="${py+76}" x2="150" y2="${py+76}" stroke="${bsB[idx]==='1'?'var(--warning)':'var(--muted)'}" stroke-width="1.8"/>
+            <text x="158" y="${py+80}" fill="var(--text)" font-size="10">B${bi}</text>`;
+        }).join("")}
+        <text x="242" y="182" text-anchor="middle" fill="${effC0?'var(--success)':'var(--muted)'}" font-size="11" font-weight="700">低位进位 C₀=${effC0}</text>
+        <line x1="242" y1="158" x2="242" y2="170" stroke="${effC0?'var(--success)':'var(--muted)'}" stroke-width="2.2"/>
+        <rect x="150" y="14" width="186" height="144" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2.4"/>
+        <text x="243" y="76" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="800">74HC283</text>
+        <text x="243" y="94" text-anchor="middle" fill="var(--muted)" font-size="10.5">4位超前进位加法器</text>
+        <text x="243" y="114" text-anchor="middle" fill="var(--success)" font-size="11" font-weight="700">${addA}+${effB}+${effC0}=${sumAll}</text>
+        ${[3,2,1,0].map((bi,idx) => {
+          const py = 34 + idx*24;
+          return `<text x="328" y="${py+4}" text-anchor="end" fill="var(--text)" font-size="10">S${bi}</text>
+            <line x1="336" y1="${py}" x2="412" y2="${py}" stroke="${bsS[idx]==='1'?'var(--success)':'var(--muted)'}" stroke-width="2.4"/>
+            <text x="418" y="${py+4}" fill="${bsS[idx]==='1'?'var(--success)':'var(--text)'}" font-size="11" font-weight="800">S${bi}=${bsS[idx]}</text>`;
+        }).join("")}
+        <text x="328" y="142" text-anchor="end" fill="var(--text)" font-size="10">C₄</text>
+        <line x1="336" y1="138" x2="412" y2="138" stroke="${c4?'var(--danger)':'var(--muted)'}" stroke-width="2.6"/>
+        <text x="418" y="142" fill="${c4?'var(--danger)':'var(--muted)'}" font-size="11" font-weight="800">进位 C₄=${c4}</text>
+      </svg>`;
+    container.querySelector("#m7-msg283").textContent = mode283 === "ex3"
+      ? `✅ 8421 BCD→余3码：${bsA}(${addA}) + 0011 = ${bsS}(${sum4})`
+      : (mode283 === "sub"
+        ? `✅ 补码减法：A-B = A+B'+1 = ${addA}+${effB}+1 → S=${bsS}(${sum4}), C₄=${c4}${c4?" (正 +"+sum4+")":" (负 -"+(16-sum4)+")"}`
+        : `✅ ${bsA}(${addA}) + ${bsB}(${effB}) + ${effC0} = ${c4}${bsS} (${sumAll})`);
+  }
+
+  container.querySelectorAll(".w-tab").forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });
+  container.querySelector("#m7-dp").onclick = () => { bcd = (bcd + 15) % 16; render(); };
+  container.querySelector("#m7-dn").onclick = () => { bcd = (bcd + 1) % 16; render(); };
+  container.querySelector("#m7-d12").onclick = () => { bcd = 12; render(); };
+  container.querySelector("#m7-lt").onclick = () => { lt ^= 1; render(); };
+  container.querySelector("#m7-bi").onclick = () => { bi ^= 1; render(); };
+  container.querySelector("#m7-le").onclick = () => { le ^= 1; render(); };
+  container.querySelector("#m7-ca").oninput = e => { cmpA = Number(e.target.value); render(); };
+  container.querySelector("#m7-cb").oninput = e => { cmpB = Number(e.target.value); render(); };
+  container.querySelector("#m7-ceq").onclick = () => { cmpB = cmpA; render(); };
+  container.querySelector("#m7-ig").onclick = () => { iGt ^= 1; render(); };
+  container.querySelector("#m7-ie").onclick = () => { iEq ^= 1; render(); };
+  container.querySelector("#m7-il").onclick = () => { iLt ^= 1; render(); };
+  container.querySelectorAll(".m7-283m").forEach(b => { b.onclick = () => { mode283 = b.dataset.m; render(); }; });
+  container.querySelector("#m7-aa").oninput = e => { addA = Number(e.target.value); render(); };
+  container.querySelector("#m7-ab").oninput = e => { addB = Number(e.target.value); render(); };
+  container.querySelector("#m7-c0").onclick = () => { c0 ^= 1; render(); };
+  render();
+};
+
+/* Lecture 7 - Widget 4: Combinational PLD (PROM / PAL / PLA) Dot-Matrix Lab */
+window.WIDGETS["w-lec7-pld"] = function (container) {
+  let mode = "pla";
+  const colNames = ["A", "A'", "B", "B'"];
+  let andFuses = [[0,1,1,0],[1,0,0,1],[1,0,1,0],[0,1,0,1]];
+  let orFuses = [[1,1,0,0],[0,0,1,0]];
+
+  container.innerHTML = `
+    <div class="w-tabs">
+      <button class="w-tab" data-m="prom">PROM (与固定• / 或可编×)</button>
+      <button class="w-tab" data-m="pal">PAL (与可编× / 或固定•)</button>
+      <button class="w-tab active" data-m="pla">PLA (与/或均可编×)</button>
+    </div>
+    <div class="w-panel scroll-x" id="pld-svg"></div>
+    <div class="w-panel mono" id="pld-out" style="margin-top:8px;"></div>
+  `;
+
+  function render() {
+    container.querySelectorAll(".w-tab").forEach(b => b.classList.toggle("active", b.dataset.m === mode));
+    const andFixed = mode === "prom", orFixed = mode === "pal";
+    const pTerms = andFuses.map(r => r.map((v,ci) => v ? colNames[ci] : null).filter(Boolean).join("") || "1");
+    const inX = [110,146,182,218], pY = [56,86,116,146], orX = [386,434];
+    let grid = "";
+    inX.forEach((x, ci) => {
+      grid += `<text x="${x}" y="22" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">${colNames[ci]}</text><line x1="${x}" y1="28" x2="${x}" y2="162" stroke="var(--muted)" stroke-width="1.5"/>`;
+    });
+    pY.forEach((y, ri) => {
+      grid += `<line x1="86" y1="${y}" x2="254" y2="${y}" stroke="var(--text)" stroke-width="1.6"/>
+        <path d="M 254 ${y-10} L 266 ${y-10} A 10 10 0 0 1 266 ${y+10} L 254 ${y+10} Z" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="1.8"/>
+        <text x="264" y="${y+3}" text-anchor="middle" fill="var(--text)" font-size="8.5" font-weight="700">&amp;</text>
+        <line x1="276" y1="${y}" x2="462" y2="${y}" stroke="var(--primary)" stroke-width="1.5"/>
+        <text x="336" y="${y-4}" text-anchor="middle" fill="var(--primary)" font-size="9.5" font-weight="700">P${ri}=${pTerms[ri]}</text>`;
+      inX.forEach((x, ci) => {
+        const on = andFuses[ri][ci] === 1;
+        const sym = andFixed ? (on ? `<circle cx="${x}" cy="${y}" r="4" fill="var(--text)"/>` : "") : (on ? `<text x="${x}" y="${y+5}" text-anchor="middle" fill="var(--primary)" font-size="15" font-weight="800">×</text>` : `<circle cx="${x}" cy="${y}" r="2.2" fill="var(--border)"/>`);
+        grid += `<g class="p-and" data-r="${ri}" data-c="${ci}" style="cursor:${andFixed?'default':'pointer'};"><rect x="${x-12}" y="${y-12}" width="24" height="24" fill="transparent"/>${sym}</g>`;
+      });
+    });
+    orX.forEach((x, oi) => {
+      grid += `<line x1="${x}" y1="40" x2="${x}" y2="162" stroke="var(--success)" stroke-width="1.5"/>
+        <path d="M ${x-14} 162 Q ${x} 170 ${x+14} 162 Q ${x+14} 182 ${x} 194 Q ${x-14} 182 ${x-14} 162 Z" fill="var(--surface-2)" stroke="var(--success)" stroke-width="1.8"/>
+        <text x="${x}" y="208" text-anchor="middle" fill="var(--success)" font-size="11" font-weight="800">L${oi+1}${oi===0?'(S)':'(Co)'}</text>`;
+      pY.forEach((y, ri) => {
+        const on = orFuses[oi][ri] === 1;
+        const sym = orFixed ? (on ? `<circle cx="${x}" cy="${y}" r="4" fill="var(--text)"/>` : "") : (on ? `<text x="${x}" y="${y+5}" text-anchor="middle" fill="var(--success)" font-size="15" font-weight="800">×</text>` : `<circle cx="${x}" cy="${y}" r="2.2" fill="var(--border)"/>`);
+        grid += `<g class="p-or" data-o="${oi}" data-r="${ri}" style="cursor:${orFixed?'default':'pointer'};"><rect x="${x-12}" y="${y-12}" width="24" height="24" fill="transparent"/>${sym}</g>`;
+      });
+    });
+
+    const svgEl = container.querySelector("#pld-svg");
+    svgEl.innerHTML = `<svg width="500" height="218" viewBox="0 0 500 218" style="display:block;margin:0 auto;" class="mono">
+      <text x="164" y="182" text-anchor="middle" fill="${andFixed?'var(--muted)':'var(--primary)'}" font-size="10.5" font-weight="800">${andFixed?"与阵列：固定死焊(•)":"与阵列：可编程(点击×)"}</text>
+      <text x="410" y="32" text-anchor="middle" fill="${orFixed?'var(--muted)':'var(--success)'}" font-size="10.5" font-weight="800">${orFixed?"或阵列：固定(•)":"或阵列：可编程(点击×)"}</text>
+      ${grid}
+    </svg>`;
+    svgEl.querySelectorAll(".p-and").forEach(g => { if (!andFixed) g.onclick = () => { andFuses[Number(g.dataset.r)][Number(g.dataset.c)] ^= 1; render(); }; });
+    svgEl.querySelectorAll(".p-or").forEach(g => { if (!orFixed) g.onclick = () => { orFuses[Number(g.dataset.o)][Number(g.dataset.r)] ^= 1; render(); }; });
+
+    const ex = orFuses.map((r, oi) => `L${oi+1} = ${r.map((v, ri) => v ? pTerms[ri] : null).filter(Boolean).join(" + ") || "0"}`);
+    const note = mode === "prom" ? "PROM：与阵固定译出全部最小项，或阵可编程" : (mode === "pal" ? "PAL：与阵可编程，或阵固定" : "PLA：与/或阵列都可编程（默认实现半加器 S 与 Co）");
+    container.querySelector("#pld-out").innerHTML = `<strong style="color:var(--primary);">${ex[0]}</strong> ｜ <strong style="color:var(--success);">${ex[1]}</strong><div class="muted">${note}</div>`;
+  }
+
+  container.querySelectorAll(".w-tab").forEach(b => { b.onclick = () => { mode = b.dataset.m; render(); }; });
+  render();
+};

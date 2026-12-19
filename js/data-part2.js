@@ -248,39 +248,68 @@ window.LECTURES.push(
     title: "常用中规模组合集成器件",
     level: "core",
     badge: "🔥 考试核心",
-    summary: "第4章另一半必考重头戏！吃透优先编码器、3-8 译码器（74HC138）与数据选择器（74HC151）实现任意逻辑函数的标准套路。",
+    summary: "康华光 4.4 & 4.5 完整版！吃透编码器(74HC148/CD4532)、译码器/数据分配器(74HC138)、数据选择器(74HC151/153)、七段显示译码(74HC4511)、数值比较器(74HC85)、超前进位加法器(74HC283)与组合 PLD 点阵图。",
     objectives: [
-      "理解优先编码器（74HC148）的高优先级屏蔽规则",
-      "熟练用 74HC138（3-8 译码器）+ 与非门实现任意 3 变量逻辑函数，死守使能端条件",
-      "精通 74HC151（8选1 MUX）降维实现 4 变量逻辑函数的「D₀~D₇ 配值法」"
+      "分清普通编码器与优先编码器（74HC148 / CD4532），熟练掌握 74HC138（3-8 译码器）与数据分配器原理",
+      "精通 74HC151（8选1 MUX）与 74HC153（双4选1）降维实现逻辑函数",
+      "掌握七段显示译码器 74HC4511、4位数值比较器 74HC85（含串/并联扩展）和 4位超前进位加法器 74HC283",
+      "能一眼区分 PROM / PAL / PLA 组合可编程逻辑器件的固定(•)与可编程(×)阵列"
     ],
     modules: [
       {
-        title: "模块 1：优先编码器 & 3-8 译码器（74HC138）实操",
-        analogy: "<strong>编码器</strong>像点菜编号（把 8 个按键压成 3 位二进制；<strong>优先编码器</strong>是急诊室，危重病人 I₇ 来了不管 I₁ 叫没叫都先看 I₇）。<strong>译码器</strong>刚好相反，像快递柜取件码（输入 3 位地址，精确打开 8 个柜门中的那 1 个）。",
+        title: "模块 1：编码器（74HC148/CD4532）、译码器（74HC138）与数据分配器",
+        analogy: "<strong>编码器</strong>像急诊室叫号（只给优先级最高者编 3 位码）；<strong>译码器（74HC138）</strong>像快递柜（3 位地址精确打开 1 个柜门）；把公共数据往不同通道分发出去就叫<strong>数据分配器（DMUX）</strong>——把 74HC138 的使能端当成数据输入，它立刻就变身 1 路→8 路数据分配器！",
         concepts: [
-          "<strong>74HC138 三大铁律（考试画图必查！）</strong>：<br>① <strong>工作使能条件</strong>：必须 <code>S<sub>1</sub> = 1</code> 且 <code>S<sub>2</sub>' = 0</code> 且 <code>S<sub>3</sub>' = 0</code>，芯片才工作，否则 8 个输出全为 <code>1</code>（无效）；<br>② <strong>输出低电平有效</strong>：选中第 <code>i</code> 路时 <code>Y<sub>i</sub>' = 0</code>（即最小项的反 <code>m<sub>i</sub>'</code>），其余 7 路为 <code>1</code>；<br>③ <strong>用 74138 实现函数</strong>：把要用的最小项对应的 <code>Y<sub>i</sub>'</code> 脚<strong>直接接进一个与非门</strong>，即 <code>L = (Y<sub>a</sub>' · Y<sub>b</sub>' · ...)' = m<sub>a</sub> + m<sub>b</sub> + ...</code>！"
+          "<strong>普通 vs 优先编码器</strong>：普通编码器同一时刻只允许 1 个有效输入；优先编码器（如 <strong>74HC148</strong> 低电平有效输出反码、<strong>CD4532</strong> 高电平有效）允许多路同时有效，只响应最高优先级。",
+          "<strong>74HC138 三大铁律</strong>：① 使能 <code>S₁=1, S₂'=0, S₃'=0</code>；② 低有效输出 <code>Yᵢ' = mᵢ'</code>；③ 外接与非门得最小项之和 <code>L = (Yₐ'·Y_b'·...)' = Σm</code>。两片级联 4-16 译码器无需非门，<code>A</code> 分接片1的 <code>S₂'</code> 和片2的 <code>S₁</code>。",
+          "<strong>二-十进制译码器</strong>：只译 <code>0000~1001</code>，<code>1010~1111</code> 伪码输出全高电平 <code>1</code>。"
         ],
         pitfalls: [
-          "画 74HC138 接线图时，<strong>千万别忘了接三个使能端</strong>（S₁ 接 1，S₂' 和 S₃' 接 0），否则直接被判功能不工作！",
-          "若真值表 1 的个数很多（超过 4 个），用 74138 时可以先求 <code>L'</code> 接<strong>与门</strong>，或者选那些 0 的引脚接与门，元件更少。"
+          "画 74HC138 接线图时<strong>必接 3 个使能端</strong>；74HC148 的输出 <code>A₂'A₁'A₀'</code> 是<strong>反码且低有效</strong>（例如 I₆'=0 时输出 001，而不是 110）！"
         ],
         widgetId: "w-lec7-138",
-        widgetTitle: "🔥 考试核心实验 1：74HC138 3-8译码器 & 与非门搭逻辑函数"
+        widgetTitle: "🔥 考试核心实验 1：74HC138 译码器+与非门 & 74HC148 优先编码器真实芯片图"
       },
       {
-        title: "模块 2：数据选择器（74HC151 MUX）实现高维逻辑函数",
-        analogy: "数据选择器就像电视遥控器：地址端 <code>A<sub>2</sub>A<sub>1</sub>A<sub>0</sub></code> 决定调到第几个频道（0~7号），输出端 <code>Y</code> 就老老实实播哪个频道 <code>D<sub>i</sub></code> 的内容。",
+        title: "模块 2：数据选择器（74HC151 / 74HC153）降维设计神器",
+        analogy: "数据选择器就像电视遥控器：地址端 <code>A₂A₁A₀</code> 决定调到第几个频道（0~7号），输出端 <code>Y</code> 就老老实实播哪个频道 <code>Dᵢ</code> 的内容。",
         concepts: [
-          "<strong>74HC151 特征公式</strong>：当使能端 <code>S' = 0</code> 时，<code>Y = Σ<sub>i=0..7</sub> m<sub>i</sub> · D<sub>i</sub></code>（<code>W = Y'</code> 为反相输出）。",
-          "<strong>考场降维必杀技（用 8选1 MUX 实现 4 变量函数 L(A,B,C,D)）</strong>：<br>① 把前 3 个变量 <code>A, B, C</code> 接到选择端 <code>A<sub>2</sub>, A<sub>1</sub>, A<sub>0</sub></code>；<br>② 按 <code>ABC</code> 分成 8 组，每组里只剩第 4 个变量 <code>D</code> 的两行（<code>D=0</code> 和 <code>D=1</code>）；<br>③ 观察这两行 L 的取值，直接给对应数据端 <code>D<sub>i</sub></code> 赋值：两行都 0 填 <code>0</code>；两行都 1 填 <code>1</code>；和 D 一样填 <code>D</code>；和 D 相反填 <code>D'</code>！"
+          "<strong>74HC151 特征公式</strong>：当使能端 <code>S' = 0</code> 时，<code>Y = Σ<sub>i=0..7</sub> mᵢ · Dᵢ</code>（<code>W = Y'</code> 为反相输出）。",
+          "<strong>考场降维 4 变量必杀技</strong>：<code>A,B,C</code> 接 <code>A₂,A₁,A₀</code>，剩下变量 <code>D</code> 两两配对填进 <code>D₀~D₇</code>：全 0 接 <code>0</code>、全 1 接 <code>1</code>、同 D 接 <code>D</code>、反 D 接 <code>D'</code>；遇无关项 <code>×</code> 优先凑 <code>0</code> 或 <code>1</code> 省非门！"
         ],
         pitfalls: [
-          "74HC151 使能端 <code>S'</code> 是<strong>低电平有效（必须接地 = 0）</strong>，画图忘接地也会丢步骤分！",
-          "注意 <code>A<sub>2</sub></code> 是最高位，对应 <code>A</code>，别和 <code>A<sub>0</sub></code> 接反了。"
+          "74HC151 使能端 <code>S'</code> 必须接地 <code>0</code>，<code>A₂</code> 是最高位别与 <code>A₀</code> 接反。"
         ],
         widgetId: "w-lec7-mux",
-        widgetTitle: "🔥 考试核心实验 2：74HC151 数据选择器降维设计 4 变量函数神器"
+        widgetTitle: "🔥 考试核心实验 2：74HC151 数据选择器真实接线图 & 4 变量降维神器"
+      },
+      {
+        title: "模块 3：显示译码器（74HC4511）、数值比较器（74HC85）与加法器（74HC283）",
+        analogy: "<strong>74HC4511</strong> 是电子表屏幕管家（把 4 位 BCD 翻译成 7 根 LED 灯管亮灭）；<strong>74HC85</strong> 像比大小的裁判（先看最高位，高位不等当场判胜负，4 位全等才问低位级联裁判）；<strong>74HC283</strong> 像提前算好所有进位的快算大师，不用傻等低位一步步传进位！",
+        concepts: [
+          "<strong>74HC4511（BCD→七段共阴极 LED）</strong>：输出高电平点亮对应段 <code>a~g</code>；控制端 <code>LT'=0</code> 灯测试全亮 <code>8</code>、<code>BI'=0</code> 全灭、<code>LE=1</code> 锁存保持；遇到 <code>1010~1111</code> 伪码自动消隐全灭。",
+          "<strong>74HC85（4位数值比较器）</strong>：比较 <code>A₃~A₀</code> 与 <code>B₃~B₀</code>，先比高位后比低位；当 4 位全相等时，输出直接透传级联输入 <code>I<sub>A&gt;B</sub>, I<sub>A=B</sub>, I<sub>A&lt;B</sub></code>（单片使用时必接 <code>0, 1, 0</code>）。",
+          "<strong>74HC283（4位超前进位加法器）</strong>：片内进位同时生成（速度快！），片间串联扩展 8 位时低片 <code>C₄</code> 接高片 <code>C₀</code>。常用妙用：固定加 <code>0011</code> 把 8421 BCD 转余 3 码；用 <code>A + B' + 1</code> 实现补码减法！"
+        ],
+        pitfalls: [
+          "画单片 74HC85 接线时忘了把级联端 <code>(I&gt;, I=, I&lt;)</code> 接成 <code>(0, 1, 0)</code>，会导致 A=B 时输出出错！",
+          "扩展 16 位比较器时，<strong>串联延迟 4×t<sub>pd</sub></strong> 远大于<strong>并联延迟 2×t<sub>pd</sub></strong>（课件思考题常考）。"
+        ],
+        widgetId: "w-lec7-msi",
+        widgetTitle: "🔥 考试核心实验 3：74HC4511 七段数码管 / 74HC85 比较器 / 74HC283 加法器芯片图"
+      },
+      {
+        title: "模块 4：组合可编程逻辑器件（PLD：PROM / PAL / PLA 点阵图）",
+        analogy: "PLD 像一张预先印满纵横网格的万能电路板：<strong>交叉点打实心黑点 <code>•</code> 表示出厂焊死不能改，打叉 <code>×</code> 表示用户可编程熔丝连接</strong>——任何组合逻辑函数本质都是「先与后或（乘积项之和）」，改几个 <code>×</code> 就能变身成全加器或译码器！",
+        concepts: [
+          "<strong>三类组合 PLD 对比铁律（选择题必考！）</strong>：<br>• <strong>PROM</strong>：与阵列<strong>固定</strong>（译出全部最小项）+ 或阵列<strong>可编程</strong>；<br>• <strong>PAL（及 GAL）</strong>：与阵列<strong>可编程</strong> + 或阵列<strong>固定</strong>；<br>• <strong>PLA</strong>：与阵列、或阵列<strong>均可编程</strong>（最灵活）。",
+          "<strong>读图规矩</strong>：PLD 里每个与门左侧只画<strong>一条横线</strong>，其实代表多输入与门，所有打 <code>×</code> 或 <code>•</code> 的竖线都要全部乘起来！"
+        ],
+        pitfalls: [
+          "千万别把「PROM 与固定或可编」和「PAL 与可编或固定」记反！口诀：<strong>ROM 全译最小项（与死），PAL 只编与门（或死），PLA 全活！</strong>"
+        ],
+        widgetId: "w-lec7-pld",
+        widgetTitle: "🔥 考试核心实验 4：PROM / PAL / PLA 组合可编程点阵图交互台"
       }
     ],
     verilogBonus: "【选修彩蛋 ch04-6】在 Verilog 行为级建模里，数据选择器就是一行三元运算符或 <code>case(sel)</code> 语句，例如 4 选 1 MUX 只需 4 行 <code>case</code>，综合工具会自动帮你生成标准 MUX 硬件。",
@@ -360,6 +389,28 @@ window.LECTURES.push(
           { t: "第 3 步：求进位 C<sub>o</sub> 的通道数据 (2D₀~2D₃)", body: "• AB=00 → 进位恒 0 → <strong><code>2D₀ = 0</code></strong><br>• AB=01 → 进位等于 C<sub>i</sub> → <strong><code>2D₁ = C<sub>i</sub></code></strong><br>• AB=10 → 进位等于 C<sub>i</sub> → <strong><code>2D₂ = C<sub>i</sub></code></strong><br>• AB=11 → 进位恒 1 → <strong><code>2D₃ = 1</code></strong>" }
         ],
         rubric: "🎯 采分点：74HC153 两个 4 选 1 MUX 共用同一组地址脚，正好同时算 S 和 Co，只需外加 1 个非门产生 Cᵢ' 即可！"
+      },
+      {
+        title: "🔥 大题 5（74HC85）：两片 4 位比较器串联扩展成 8 位比较器 + 延迟计算",
+        type: "芯片扩展大题 · 10分",
+        stem: "试用两片 4 位数值比较器 <strong>74HC85</strong>（U₁ 低 4 位，U₂ 高 4 位）串联扩展成一个 <strong>8 位数值比较器</strong>（比较 A₇~A₀ 与 B₇~B₀），写出级联引脚接法；若每片传输延迟为 <code>t<sub>pd</sub> = 10ns</code>，求 8 位比较器最坏总延迟时间。",
+        hint: "低 4 位 U₁ 比较出的结果直接送给高 4 位 U₂ 的级联输入端！当高 4 位全等时，U₂ 才会采纳 U₁ 的结果。",
+        steps: [
+          { t: "第 1 步：确定高低位分工与级联接线", body: "• <strong>低位片 U₁</strong>：输入接 <code>A₃~A₀</code>、<code>B₃~B₀</code>；因其下方无更低位，级联输入端必须接 <strong><code>I<sub>A&gt;B</sub>=0, I<sub>A=B</sub>=1, I<sub>A&lt;B</sub>=0</code></strong>；<br>• <strong>高位片 U₂</strong>：输入接 <code>A₇~A₄</code>、<code>B₇~B₄</code>；其级联输入端 <code>I<sub>A&gt;B</sub>, I<sub>A=B</sub>, I<sub>A&lt;B</sub></code> 分别连接低位片 U₁ 的输出 <strong><code>F<sub>1(A&gt;B)</sub>, F<sub>1(A=B)</sub>, F<sub>1(A&lt;B)</sub></code></strong>；<br>• 最终 8 位比较结果由<strong>高位片 U₂</strong> 的 3 个输出端引出。" },
+          { t: "第 2 步：计算最坏传输延迟", body: "当高 4 位相等时，结果必须先经过 U₁ 再通过 U₂，串联总延迟 = <strong><code>2 × 10ns = 20ns</code></strong>（同理 4 片串联构成 16 位延迟 40ns，而改为两级并联则仅需 20ns）。" }
+        ],
+        rubric: "🎯 采分点：最容易把高低片级联方向接反——记住永远是「低位输出 → 接进高位级联输入」！"
+      },
+      {
+        title: "🔥 大题 6（74HC283 & PLA）：用加法器做 8421 BCD→余3码转换",
+        type: "运算电路大题 · 10分",
+        stem: "试用一片 4 位超前进位加法器 <strong>74HC283</strong> 设计一个将一位 <strong>8421 BCD 码（A₃A₂A₁A₀）转换为余 3 码（S₃S₂S₁S₀）</strong> 的电路，写出各输入脚接法；若输入为 <code>0111 (7)</code>，写出输出 <code>S₃S₂S₁S₀</code> 与 <code>C₄</code>。",
+        hint: "余 3 码 = 8421 BCD 码 + 3（即二进制 0011），直接把 B 端固定接死 0011！",
+        steps: [
+          { t: "第 1 步：确定 74HC283 引脚连接", body: "• <code>A₃A₂A₁A₀</code> 接输入 8421 BCD 码；<br>• <code>B₃B₂B₁B₀</code> 固定接 <strong><code>0011</code></strong>（即 B₃=B₂=0 接地，B₁=B₀=1 接 V<sub>CC</sub>）；<br>• 低位进位端 <strong><code>C₀ = 0</code></strong>（接地）。" },
+          { t: "第 2 步：代入验证输入 0111 (7)", body: "<code>0111 (7) + 0011 (3) + 0 = 1010 (10)</code> → 输出 <strong><code>S₃S₂S₁S₀ = 1010</code></strong>，进位 <strong><code>C₄ = 0</code></strong>。" }
+        ],
+        rubric: "🎯 扩展提示：若想用 74HC283 做 4 位减法 A-B，则把 B₃~B₀ 取反（接 4 个非门）并令 C₀=1 即可实现补码加法 A + B' + 1！"
       }
     ]
   },
