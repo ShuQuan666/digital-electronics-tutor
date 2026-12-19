@@ -259,12 +259,13 @@ window.WIDGETS["w-lec10-161"] = function (container, helpers) {
     </div>
     <div class="w-grid-2">
       <div class="w-panel">
-        <div id="c161-wire" class="mono" style="margin-bottom:10px;"></div>
-        <div id="c161-leds" class="w-row" style="justify-content:center;gap:10px;margin:10px 0;"></div>
+        <div class="scroll-x" id="c161-svg" style="margin-bottom:8px;"></div>
+        <div id="c161-wire" class="mono" style="margin-bottom:8px;font-size:12px;"></div>
         <div id="c161-msg" style="padding:8px 10px;border-radius:8px;font-weight:700;"></div>
       </div>
       <div class="w-panel">
         <strong>状态序列与循环监控</strong>
+        <div id="c161-leds" class="w-row" style="justify-content:center;gap:8px;margin:10px 0;"></div>
         <div id="c161-seq" class="mono" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"></div>
         <div id="c161-hist" class="mono muted" style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;"></div>
       </div>
@@ -308,6 +309,45 @@ window.WIDGETS["w-lec10-161"] = function (container, helpers) {
       : `<div>反馈置数法：译码 <strong>S<sub>${modN - 1}</sub> = ${bin4(modN - 1)}</strong> → <code>LD' = ${fbSignal}</code>，D₃D₂D₁D₀ = 0000（CR'=1, CTP=CTT=1）</div>`;
 
     const bits = bin4(q).split("");
+    const fbIsLow = transientVal !== null || (method === "load" && q === modN - 1);
+    const fbCol = fbIsLow ? "var(--danger)" : "var(--success)";
+    const fbY = method === "clear" ? 46 : 74;
+    container.querySelector("#c161-svg").innerHTML = `
+      <svg width="390" height="196" viewBox="0 0 390 196" style="display:block;margin:0 auto;" class="mono">
+        <!-- Chip 74HC161 -->
+        <rect x="112" y="24" width="150" height="132" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2.2"/>
+        <text x="187" y="84" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="800">74HC161</text>
+        <text x="187" y="102" text-anchor="middle" fill="var(--muted)" font-size="10">4位二进制同步计数器</text>
+        <!-- Control inputs -->
+        <text x="120" y="50" fill="var(--text)" font-size="10">CR'</text>
+        <circle cx="107" cy="46" r="4" fill="var(--surface)" stroke="${method==='clear'?fbCol:'var(--success)'}" stroke-width="2"/>
+        ${method==='clear' ? "" : `<line x1="72" y1="46" x2="103" y2="46" stroke="var(--success)" stroke-width="2"/><text x="66" y="50" text-anchor="end" fill="var(--success)" font-size="10">1</text>`}
+        <text x="120" y="78" fill="var(--text)" font-size="10">LD'</text>
+        <circle cx="107" cy="74" r="4" fill="var(--surface)" stroke="${method==='load'?fbCol:'var(--success)'}" stroke-width="2"/>
+        ${method==='load' ? "" : `<line x1="72" y1="74" x2="103" y2="74" stroke="var(--success)" stroke-width="2"/><text x="66" y="78" text-anchor="end" fill="var(--success)" font-size="10">1</text>`}
+        <text x="120" y="108" fill="var(--text)" font-size="10">CTP/CTT</text>
+        <line x1="72" y1="104" x2="112" y2="104" stroke="var(--success)" stroke-width="2"/>
+        <text x="66" y="108" text-anchor="end" fill="var(--success)" font-size="10">1</text>
+        <polygon points="112,130 122,136 112,142" fill="none" stroke="var(--text)" stroke-width="1.6"/>
+        <line x1="72" y1="136" x2="112" y2="136" stroke="var(--warning)" stroke-width="2.2"/>
+        <text x="66" y="140" text-anchor="end" fill="var(--warning)" font-size="10" font-weight="700">CP↑</text>
+        <!-- Outputs Q3~Q0 -->
+        ${bits.map((b, i) => {
+          const py = 46 + i * 26;
+          const bitMask = 1 << (3 - i);
+          const tapped = (targetCode & bitMask) !== 0;
+          return `<text x="254" y="${py+4}" text-anchor="end" fill="var(--text)" font-size="10">Q${3-i}</text>
+            <line x1="262" y1="${py}" x2="318" y2="${py}" stroke="${b==='1'?'var(--primary)':'var(--muted)'}" stroke-width="${tapped?2.4:1.6}"/>
+            <text x="324" y="${py+4}" fill="${b==='1'?'var(--primary)':'var(--muted)'}" font-size="11" font-weight="800">${b}${tapped?'●':''}</text>`;
+        }).join("")}
+        <!-- Feedback NAND gate below -->
+        <text x="282" y="176" text-anchor="end" fill="${fbCol}" font-size="10" font-weight="700">译${targetCode}(${bin4(targetCode)})</text>
+        <path d="M 192 164 L 210 164 A 12 12 0 0 1 210 188 L 192 188 Z" fill="var(--surface-2)" stroke="${fbCol}" stroke-width="2" transform="rotate(180 206 176)"/>
+        <circle cx="192" cy="176" r="4" fill="var(--surface)" stroke="${fbCol}" stroke-width="2"/>
+        <polyline points="292,126 292,176 226,176" fill="none" stroke="${fbCol}" stroke-width="2" stroke-dasharray="4 3"/>
+        <polyline points="188,176 42,176 42,${fbY} 103,${fbY}" fill="none" stroke="${fbCol}" stroke-width="2.4"/>
+        <text x="12" y="${fbY+4}" fill="${fbCol}" font-size="10" font-weight="800">${fbIsLow?'0!':'1'}</text>
+      </svg>`;
     container.querySelector("#c161-leds").innerHTML = bits.map((b, i) => `
       <div style="width:52px;padding:8px 4px;border-radius:9px;text-align:center;border:2px solid ${b === '1' ? 'var(--primary)' : 'var(--border)'};background:${b === '1' ? 'var(--primary-soft)' : 'var(--bg)'};">
         <div class="muted" style="font-size:11px;">Q<sub>${3 - i}</sub></div>
@@ -377,6 +417,7 @@ window.WIDGETS["w-lec10-194"] = function (container) {
       </div>
     </div>
     <div class="w-panel">
+      <div class="scroll-x" id="m194-svg" style="margin-bottom:8px;"></div>
       <div class="w-between" style="margin-bottom:10px;">
         <button id="m194-dsr" class="btn btn-sm">右移串入 D_SR = 1</button>
         <div id="m194-qs" class="w-row mono"></div>
@@ -395,6 +436,19 @@ window.WIDGETS["w-lec10-194"] = function (container) {
     container.querySelector("#m194-dsr").textContent = `右移串入 D_SR=${dsr}`;
     container.querySelector("#m194-dsl").textContent = `左移串入 D_SL=${dsl}`;
 
+    const arrowTxt = mode === "01" ? "→ 右移 (D_SR→Q₀→Q₁→Q₂→Q₃)" : (mode === "10" ? "← 左移 (Q₀←Q₁←Q₂←Q₃←D_SL)" : (mode === "11" ? "↓ 并行置数 (D₀~D₃→Q₀~Q₃)" : "⏸ 保持不变"));
+    container.querySelector("#m194-svg").innerHTML = `
+      <svg width="420" height="122" viewBox="0 0 420 122" style="display:block;margin:0 auto;" class="mono">
+        <rect x="86" y="24" width="248" height="68" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2.2"/>
+        <text x="210" y="50" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="800">74HC194 (4位双向移位寄存器)</text>
+        <text x="210" y="70" text-anchor="middle" fill="var(--primary)" font-size="10.5" font-weight="700">${arrowTxt}</text>
+        <line x1="20" y1="58" x2="86" y2="58" stroke="${mode==='01'?'var(--success)':'var(--muted)'}" stroke-width="2.2"/>
+        <text x="16" y="52" fill="${mode==='01'?'var(--success)':'var(--muted)'}" font-size="10" font-weight="700">D_SR=${dsr}</text>
+        <line x1="334" y1="58" x2="400" y2="58" stroke="${mode==='10'?'var(--success)':'var(--muted)'}" stroke-width="2.2"/>
+        <text x="342" y="52" fill="${mode==='10'?'var(--success)':'var(--muted)'}" font-size="10" font-weight="700">D_SL=${dsl}</text>
+        ${q.map((v, i) => `<line x1="${126+i*56}" y1="6" x2="${126+i*56}" y2="24" stroke="var(--muted)" stroke-width="1.8"/><text x="${126+i*56}" y="16" text-anchor="middle" fill="var(--muted)" font-size="10">D${i}=${par[i]}</text>
+          <line x1="${126+i*56}" y1="92" x2="${126+i*56}" y2="108" stroke="${v?'var(--success)':'var(--muted)'}" stroke-width="2.2"/><text x="${126+i*56}" y="119" text-anchor="middle" fill="${v?'var(--success)':'var(--text)'}" font-size="11" font-weight="800">Q${i}=${v}</text>`).join("")}
+      </svg>`;
     container.querySelector("#m194-qs").innerHTML = q.map((v, i) => `
       <div style="width:46px;padding:6px;border-radius:8px;text-align:center;border:2px solid ${v ? 'var(--success)' : 'var(--border)'};background:${v ? 'var(--success-soft)' : 'var(--bg)'};">
         <div class="muted" style="font-size:11px;">Q<sub>${i}</sub></div>
@@ -555,6 +609,31 @@ window.WIDGETS["w-lec12-555"] = function (container) {
     <div class="w-grid-2">
       <div class="w-panel scroll-x" id="t555-svg"></div>
       <div class="w-panel mono" id="t555-calc"></div>
+    </div>
+    <div class="w-panel scroll-x" style="margin-top:8px;">
+      <strong style="display:block;margin-bottom:4px;font-size:12px;">555 定时器内部原理框图（记住三只 5kΩ 电阻！）</strong>
+      <svg width="420" height="122" viewBox="0 0 420 122" style="display:block;margin:0 auto;" class="mono">
+        <rect x="66" y="10" width="286" height="104" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2"/>
+        <text x="90" y="21" fill="var(--danger)" font-size="9" font-weight="700">Vcc(8)</text>
+        <line x1="108" y1="24" x2="108" y2="96" stroke="var(--text)" stroke-width="1.8"/>
+        <rect x="100" y="28" width="16" height="16" fill="var(--surface)" stroke="var(--text)" stroke-width="1.5"/><text x="120" y="40" fill="var(--muted)" font-size="9">5kΩ</text>
+        <circle cx="108" cy="48" r="2.5" fill="var(--danger)"/><text x="122" y="51" fill="var(--danger)" font-size="9" font-weight="700">2/3Vcc</text>
+        <rect x="100" y="54" width="16" height="16" fill="var(--surface)" stroke="var(--text)" stroke-width="1.5"/><text x="120" y="66" fill="var(--muted)" font-size="9">5kΩ</text>
+        <circle cx="108" cy="74" r="2.5" fill="var(--warning)"/><text x="122" y="77" fill="var(--warning)" font-size="9" font-weight="700">1/3Vcc</text>
+        <rect x="100" y="80" width="16" height="16" fill="var(--surface)" stroke="var(--text)" stroke-width="1.5"/><text x="120" y="92" fill="var(--muted)" font-size="9">5kΩ</text>
+        <text x="108" y="108" text-anchor="middle" fill="var(--muted)" font-size="9">GND(1)</text>
+        <polygon points="184,30 184,58 214,44" fill="var(--surface)" stroke="var(--text)" stroke-width="1.6"/><text x="193" y="47" fill="var(--text)" font-size="9" font-weight="700">C1</text>
+        <polygon points="184,66 184,94 214,80" fill="var(--surface)" stroke="var(--text)" stroke-width="1.6"/><text x="193" y="83" fill="var(--text)" font-size="9" font-weight="700">C2</text>
+        <line x1="16" y1="36" x2="184" y2="36" stroke="var(--primary)" stroke-width="1.8"/><text x="8" y="40" fill="var(--primary)" font-size="9" font-weight="700">6脚TH</text>
+        <line x1="16" y1="88" x2="184" y2="88" stroke="var(--warning)" stroke-width="1.8"/><text x="8" y="92" fill="var(--warning)" font-size="9" font-weight="700">2脚TR</text>
+        <rect x="234" y="36" width="54" height="50" rx="4" fill="var(--surface)" stroke="var(--text)" stroke-width="1.6"/>
+        <text x="261" y="59" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="800">SR锁存</text>
+        <text x="261" y="73" text-anchor="middle" fill="var(--muted)" font-size="8.5">+反相器</text>
+        <line x1="214" y1="44" x2="234" y2="44" stroke="var(--text)" stroke-width="1.5"/>
+        <line x1="214" y1="80" x2="234" y2="80" stroke="var(--text)" stroke-width="1.5"/>
+        <line x1="288" y1="54" x2="368" y2="54" stroke="var(--success)" stroke-width="2.4"/><text x="372" y="58" fill="var(--success)" font-size="10" font-weight="800">3脚 u_O</text>
+        <line x1="288" y1="78" x2="368" y2="78" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="3 2"/><text x="372" y="82" fill="var(--muted)" font-size="9">7脚放电</text>
+      </svg>
     </div>
   `;
 

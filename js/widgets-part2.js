@@ -303,69 +303,133 @@ window.WIDGETS["w-lec6-hazard"] = function (container) {
   render();
 };
 
-/* Lecture 7 - Widget 1: 74HC138 3-to-8 Decoder + NAND Logic Builder */
+/* Lecture 7 - Widget 1: 74HC138 3-to-8 Decoder + NAND & 74HC148 8-to-3 Priority Encoder */
 window.WIDGETS["w-lec7-138"] = function (container) {
+  let tab = "138";
   let s1 = 1, s2 = 0, s3 = 0;
   let a2 = 0, a1 = 1, a0 = 1;
-  const hooked = new Set([1, 3, 5]); // connected to NAND gate
+  const hooked = new Set([1, 2, 4, 7]);
+  let ei = 0;
+  const req = [1, 0, 1, 1, 0, 1, 1, 1]; // active-low requests
 
   container.innerHTML = `
-    <div class="w-grid-2">
-      <div class="w-panel">
-        <strong>① 使能端 (必须 1, 0, 0 才工作)</strong>
-        <div class="w-row" style="margin:8px 0;">
+    <div class="w-tabs">
+      <button class="w-tab active" data-t="138">74HC138（3-8 译码器 + 与非门接线图）</button>
+      <button class="w-tab" data-t="148">74HC148（8-3 优先编码器芯片图）</button>
+    </div>
+    <div id="c7-p138">
+      <div class="w-between" style="margin-bottom:8px;">
+        <div class="w-row">
           <button id="d138-s1" class="btn btn-sm"></button>
           <button id="d138-s2" class="btn btn-sm"></button>
           <button id="d138-s3" class="btn btn-sm"></button>
-        </div>
-        <strong>② 地址输入 A₂ A₁ A₀</strong>
-        <div class="w-row" style="margin:8px 0;">
           <button id="d138-a2" class="btn btn-sm"></button>
           <button id="d138-a1" class="btn btn-sm"></button>
           <button id="d138-a0" class="btn btn-sm"></button>
         </div>
-        <div id="d138-status" style="font-weight:700;margin-top:6px;"></div>
+        <div class="w-row">
+          <button class="btn btn-sm d138-pre" data-m="1,2,4,7">全加器S</button>
+          <button class="btn btn-sm d138-pre" data-m="3,5,6,7">进位Co</button>
+        </div>
       </div>
-      <div class="w-panel">
-        <strong>③ 低有效输出 Y₀'~Y₇'（勾选接入后端与非门）</strong>
-        <div id="d138-outs" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0;"></div>
-        <div class="mono" id="d138-nand" style="padding:8px;border-radius:8px;background:var(--bg);border:1px solid var(--border);"></div>
+      <div class="w-panel scroll-x" id="d138-svg"></div>
+      <div class="w-between" style="margin-top:8px;">
+        <div id="d138-outs" class="w-row mono"></div>
+        <div class="mono" id="d138-nand"></div>
       </div>
+    </div>
+    <div id="c7-p148" class="hidden">
+      <div class="w-between" style="margin-bottom:8px;">
+        <div class="w-row">
+          <button id="d148-ei" class="btn btn-sm"></button>
+          <span class="muted">点拉低请求(0=有效)：</span>
+          <span id="d148-btns" class="w-row"></span>
+        </div>
+        <button id="d148-rst" class="btn btn-sm">全部撤回(全1)</button>
+      </div>
+      <div class="w-panel scroll-x" id="d148-svg"></div>
+      <div id="d148-status" class="mono" style="margin-top:8px;font-weight:700;"></div>
     </div>
   `;
 
   function render() {
+    const is138 = tab === "138";
+    container.querySelectorAll(".w-tab").forEach(b => b.classList.toggle("active", b.dataset.t === tab));
+    container.querySelector("#c7-p138").classList.toggle("hidden", !is138);
+    container.querySelector("#c7-p148").classList.toggle("hidden", is138);
+
+    /* ---- 74HC138 ---- */
     const enabled = s1 === 1 && s2 === 0 && s3 === 0;
     const addr = (a2 << 2) | (a1 << 1) | a0;
+    const list = Array.from(hooked).sort((a, b) => a - b);
+    const lOut = list.length === 0 ? 0 : (enabled && hooked.has(addr) ? 1 : 0);
 
     const b1 = container.querySelector("#d138-s1"); b1.textContent = `S₁=${s1}`; b1.className = "btn btn-sm " + (s1 ? "btn-success" : "btn-sec");
     const b2 = container.querySelector("#d138-s2"); b2.textContent = `S₂'=${s2}`; b2.className = "btn btn-sm " + (s2 === 0 ? "btn-success" : "btn-sec");
     const b3 = container.querySelector("#d138-s3"); b3.textContent = `S₃'=${s3}`; b3.className = "btn btn-sm " + (s3 === 0 ? "btn-success" : "btn-sec");
-
     container.querySelector("#d138-a2").textContent = `A₂=${a2}`;
     container.querySelector("#d138-a1").textContent = `A₁=${a1}`;
     container.querySelector("#d138-a0").textContent = `A₀=${a0}`;
 
-    const st = container.querySelector("#d138-status");
-    if (enabled) {
-      st.style.color = "var(--success)";
-      st.textContent = `✅ 使能有效！地址 ${a2}${a1}${a0} = ${addr}，仅 Y${addr}' = 0（低电平选中），其余全为 1。`;
-    } else {
-      st.style.color = "var(--danger)";
-      st.textContent = "❌ 芯片被禁止！使能条件不满足（需 S₁=1, S₂'=0, S₃'=0），所有输出锁定为 1。";
+    let yPins = "", nandWires = "";
+    const gateX = 432;
+    for (let i = 0; i < 8; i++) {
+      const py = 32 + i * 22;
+      const val = enabled && i === addr ? 0 : 1;
+      const isSel = val === 0, isHook = hooked.has(i);
+      const col = isSel ? "var(--danger)" : "var(--muted)";
+      yPins += `
+        <circle cx="300" cy="${py}" r="4" fill="var(--surface)" stroke="${col}" stroke-width="2"/>
+        <text x="290" y="${py+4}" text-anchor="end" fill="${isSel ? 'var(--danger)' : 'var(--text)'}" font-size="11" font-weight="${isSel?'800':'600'}">Y${i}'</text>
+        <line x1="304" y1="${py}" x2="${isHook ? 336 + (i%4)*14 : 332}" y2="${py}" stroke="${isSel ? 'var(--danger)' : (isHook ? 'var(--primary)' : 'var(--border)')}" stroke-width="${isSel?2.5:1.5}"/>
+        <text x="320" y="${py-3}" font-size="10" fill="${col}" font-weight="700">${val}</text>`;
+      if (isHook) {
+        const rx = 336 + (i % 4) * 14;
+        const gy = 86 + (list.indexOf(i) + 1) * (44 / (list.length + 1));
+        nandWires += `<polyline points="${rx},${py} ${rx},${gy} ${gateX},${gy}" fill="none" stroke="${isSel ? 'var(--danger)' : 'var(--primary)'}" stroke-width="${isSel?2.6:1.6}"/>`;
+      }
     }
 
+    container.querySelector("#d138-svg").innerHTML = `
+      <svg width="560" height="218" viewBox="0 0 560 218" style="display:block;margin:0 auto;" class="mono">
+        <text x="64" y="42" text-anchor="end" fill="${a2?'var(--primary)':'var(--text)'}" font-size="11" font-weight="700">A₂=${a2}</text>
+        <line x1="70" y1="38" x2="132" y2="38" stroke="${a2?'var(--primary)':'var(--muted)'}" stroke-width="2.2"/>
+        <text x="64" y="68" text-anchor="end" fill="${a1?'var(--primary)':'var(--text)'}" font-size="11" font-weight="700">A₁=${a1}</text>
+        <line x1="70" y1="64" x2="132" y2="64" stroke="${a1?'var(--primary)':'var(--muted)'}" stroke-width="2.2"/>
+        <text x="64" y="94" text-anchor="end" fill="${a0?'var(--primary)':'var(--text)'}" font-size="11" font-weight="700">A₀=${a0}</text>
+        <line x1="70" y1="90" x2="132" y2="90" stroke="${a0?'var(--primary)':'var(--muted)'}" stroke-width="2.2"/>
+        <text x="140" y="42" fill="var(--text)" font-size="10">A₂(4)</text>
+        <text x="140" y="68" fill="var(--text)" font-size="10">A₁(2)</text>
+        <text x="140" y="94" fill="var(--text)" font-size="10">A₀(1)</text>
+        <text x="64" y="138" text-anchor="end" fill="${s1===1?'var(--success)':'var(--danger)'}" font-size="11" font-weight="700">S₁=${s1}</text>
+        <line x1="70" y1="134" x2="132" y2="134" stroke="${s1===1?'var(--success)':'var(--danger)'}" stroke-width="2.2"/>
+        <text x="64" y="164" text-anchor="end" fill="${s2===0?'var(--success)':'var(--danger)'}" font-size="11" font-weight="700">S₂'=${s2}</text>
+        <line x1="70" y1="160" x2="124" y2="160" stroke="${s2===0?'var(--success)':'var(--danger)'}" stroke-width="2.2"/>
+        <circle cx="128" cy="160" r="4" fill="var(--surface)" stroke="${s2===0?'var(--success)':'var(--danger)'}" stroke-width="2"/>
+        <text x="64" y="190" text-anchor="end" fill="${s3===0?'var(--success)':'var(--danger)'}" font-size="11" font-weight="700">S₃'=${s3}</text>
+        <line x1="70" y1="186" x2="124" y2="186" stroke="${s3===0?'var(--success)':'var(--danger)'}" stroke-width="2.2"/>
+        <circle cx="128" cy="186" r="4" fill="var(--surface)" stroke="${s3===0?'var(--success)':'var(--danger)'}" stroke-width="2"/>
+        <text x="140" y="138" fill="var(--text)" font-size="10">S₁</text>
+        <text x="140" y="164" fill="var(--text)" font-size="10">S₂'</text>
+        <text x="140" y="190" fill="var(--text)" font-size="10">S₃'</text>
+        <rect x="132" y="16" width="164" height="190" rx="6" fill="var(--surface-2)" stroke="${enabled?'var(--primary)':'var(--danger)'}" stroke-width="2.5"/>
+        <text x="214" y="102" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="800">74HC138</text>
+        <text x="214" y="120" text-anchor="middle" fill="var(--muted)" font-size="11">3线-8线译码器</text>
+        <text x="214" y="140" text-anchor="middle" fill="${enabled?'var(--success)':'var(--danger)'}" font-size="11" font-weight="800">${enabled ? `工作: 选中 Y${addr}'=0` : "禁止: 输出全 1"}</text>
+        ${yPins}${nandWires}
+        <path d="M ${gateX} 86 L ${gateX+24} 86 A 22 22 0 0 1 ${gateX+24} 130 L ${gateX} 130 Z" fill="var(--surface-2)" stroke="var(--text)" stroke-width="2.2"/>
+        <circle cx="${gateX+51}" cy="108" r="5" fill="var(--surface)" stroke="var(--text)" stroke-width="2"/>
+        <text x="${gateX+20}" y="112" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="800">&amp;</text>
+        <line x1="${gateX+56}" y1="108" x2="508" y2="108" stroke="${lOut?'var(--success)':'var(--muted)'}" stroke-width="3"/>
+        <circle cx="526" cy="108" r="15" fill="${lOut?'var(--success)':'var(--surface)'}" stroke="${lOut?'var(--success)':'var(--border)'}" stroke-width="2"/>
+        <text x="526" y="112" text-anchor="middle" fill="${lOut?'#fff':'var(--text)'}" font-size="12" font-weight="800">L=${lOut}</text>
+      </svg>`;
+
     const outBox = container.querySelector("#d138-outs");
-    let html = "";
-    for (let i = 0; i < 8; i++) {
-      const val = enabled && i === addr ? 0 : 1;
-      const isHooked = hooked.has(i);
-      html += `<div style="padding:6px;border-radius:7px;text-align:center;border:1px solid ${val === 0 ? 'var(--core)' : 'var(--border)'};background:${val === 0 ? 'var(--core-soft)' : 'var(--bg)'};">
-        <div class="mono" style="font-weight:800;color:${val === 0 ? 'var(--core)' : 'var(--text)'};">Y<sub>${i}</sub>'=${val}</div>
-        <label style="font-size:11px;cursor:pointer;"><input type="checkbox" data-i="${i}" ${isHooked ? "checked" : ""}/> 接与非</label>
-      </div>`;
-    }
-    outBox.innerHTML = html;
+    outBox.innerHTML = `<span class="muted">接与非门：</span>` + [0,1,2,3,4,5,6,7].map(i =>
+      `<label style="cursor:pointer;padding:2px 6px;border-radius:5px;border:1px solid var(--border);background:var(--bg);font-size:12px;">
+        <input type="checkbox" data-i="${i}" ${hooked.has(i) ? "checked" : ""}/> Y${i}'
+      </label>`).join("");
     outBox.querySelectorAll("input[type=checkbox]").forEach(cb => {
       cb.onchange = () => {
         const i = Number(cb.dataset.i);
@@ -373,20 +437,95 @@ window.WIDGETS["w-lec7-138"] = function (container) {
         render();
       };
     });
-
-    const list = Array.from(hooked).sort((a, b) => a - b);
-    const lOut = list.length === 0 ? 0 : (enabled && hooked.has(addr) ? 1 : 0);
     container.querySelector("#d138-nand").innerHTML = list.length
-      ? `后端与非门实现函数：<strong>L = Σm(${list.join(", ")})</strong> → 当前输出 <strong style="color:${lOut ? 'var(--success)' : 'var(--muted)'};">L = ${lOut}</strong>`
-      : `请勾选至少 1 个 Y<sub>i</sub>' 接入与非门`;
+      ? `<strong>L = Σm(${list.join(", ")})</strong> → <strong style="color:${lOut?'var(--success)':'var(--muted)'};">L = ${lOut}</strong>`
+      : `请勾选至少 1 个 Yᵢ'`;
+
+    /* ---- 74HC148 ---- */
+    const bEi = container.querySelector("#d148-ei");
+    bEi.textContent = `EI'=${ei}`;
+    bEi.className = "btn btn-sm " + (ei === 0 ? "btn-success" : "btn-core");
+    const btns148 = container.querySelector("#d148-btns");
+    btns148.innerHTML = [7,6,5,4,3,2,1,0].map(i =>
+      `<button class="btn btn-sm ${req[i]===0?'btn-primary':''}" data-req="${i}">I${i}'=${req[i]}</button>`).join("");
+    btns148.querySelectorAll("button").forEach(b => {
+      b.onclick = () => { req[Number(b.dataset.req)] ^= 1; render(); };
+    });
+
+    let winIdx = -1;
+    if (ei === 0) { for (let i = 7; i >= 0; i--) if (req[i] === 0) { winIdx = i; break; } }
+    const codeInv = winIdx >= 0 ? (7 - winIdx) : 7;
+    const outA2 = (codeInv >> 2) & 1, outA1 = (codeInv >> 1) & 1, outA0 = codeInv & 1;
+    const gs = (ei === 0 && winIdx >= 0) ? 0 : 1;
+    const eo = (ei === 0 && winIdx < 0) ? 0 : 1;
+
+    let iPins = "";
+    for (let idx = 0; idx < 8; idx++) {
+      const i = 7 - idx, py = 30 + idx * 20;
+      const isLow = req[i] === 0, isWin = i === winIdx;
+      const col = isWin ? "var(--primary)" : (isLow ? "var(--warning)" : "var(--muted)");
+      const tag = isWin ? "★胜出" : (isLow && ei === 0 ? "被屏蔽" : "");
+      iPins += `
+        <text x="86" y="${py+4}" text-anchor="end" fill="${col}" font-size="10" font-weight="${isWin?'800':'600'}">${tag} I${i}'=${req[i]}</text>
+        <line x1="92" y1="${py}" x2="174" y2="${py}" stroke="${col}" stroke-width="${isWin?2.8:(isLow?2:1.4)}"/>
+        <circle cx="178" cy="${py}" r="4" fill="var(--surface)" stroke="${col}" stroke-width="2"/>
+        <text x="190" y="${py+4}" fill="var(--text)" font-size="10">I${i}'${i===7?"(最高)":""}</text>`;
+    }
+    const oPins = [
+      { lbl: "A₂'", val: outA2, y: 60, sub: "权4" },
+      { lbl: "A₁'", val: outA1, y: 92, sub: "权2" },
+      { lbl: "A₀'", val: outA0, y: 124, sub: "权1" },
+      { lbl: "GS'", val: gs, y: 162, sub: "有请求=0" },
+      { lbl: "EO'", val: eo, y: 190, sub: "级联输出" }
+    ].map(r => {
+      const col = r.val === 0 ? "var(--success)" : "var(--muted)";
+      return `<text x="348" y="${r.y+4}" text-anchor="end" fill="var(--text)" font-size="10">${r.lbl}</text>
+        <circle cx="362" cy="${r.y}" r="4" fill="var(--surface)" stroke="${col}" stroke-width="2"/>
+        <line x1="366" y1="${r.y}" x2="430" y2="${r.y}" stroke="${col}" stroke-width="${r.val===0?2.6:1.6}"/>
+        <text x="438" y="${r.y+4}" fill="${col}" font-size="11" font-weight="800">${r.lbl}=${r.val} (${r.sub})</text>`;
+    }).join("");
+
+    container.querySelector("#d148-svg").innerHTML = `
+      <svg width="560" height="218" viewBox="0 0 560 218" style="display:block;margin:0 auto;" class="mono">
+        ${iPins}
+        <text x="86" y="198" text-anchor="end" fill="${ei===0?'var(--success)':'var(--danger)'}" font-size="10" font-weight="700">EI'=${ei}</text>
+        <line x1="92" y1="194" x2="174" y2="194" stroke="${ei===0?'var(--success)':'var(--danger)'}" stroke-width="2.2"/>
+        <circle cx="178" cy="194" r="4" fill="var(--surface)" stroke="${ei===0?'var(--success)':'var(--danger)'}" stroke-width="2"/>
+        <text x="190" y="198" fill="var(--text)" font-size="10">EI'(使能)</text>
+        <rect x="182" y="14" width="176" height="196" rx="6" fill="var(--surface-2)" stroke="${ei===0?'var(--primary)':'var(--danger)'}" stroke-width="2.5"/>
+        <text x="278" y="102" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="800">74HC148</text>
+        <text x="278" y="120" text-anchor="middle" fill="var(--muted)" font-size="11">8线-3线优先编码器</text>
+        <text x="278" y="140" text-anchor="middle" fill="${ei===0?(winIdx>=0?'var(--primary)':'var(--warning)'):'var(--danger)'}" font-size="11" font-weight="800">
+          ${ei!==0 ? "禁止态" : (winIdx>=0 ? `响应 I${winIdx}'` : "无有效输入")}
+        </text>
+        ${oPins}
+      </svg>`;
+
+    const st148 = container.querySelector("#d148-status");
+    if (ei !== 0) {
+      st148.style.color = "var(--danger)";
+      st148.textContent = "❌ EI'=1 禁止态：输出锁定 111。";
+    } else if (winIdx >= 0) {
+      st148.style.color = "var(--success)";
+      st148.textContent = `✅ 最高优先级 I${winIdx}' 胜出！原码 ${winIdx.toString(2).padStart(3,"0")} → 反码输出 A₂'A₁'A₀' = ${outA2}${outA1}${outA0}，GS'=0。`;
+    } else {
+      st148.style.color = "var(--muted)";
+      st148.textContent = "无有效请求（全 1）：A₂'A₁'A₀'=111，GS'=1，EO'=0。";
+    }
   }
 
+  container.querySelectorAll(".w-tab").forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });
   container.querySelector("#d138-s1").onclick = () => { s1 ^= 1; render(); };
   container.querySelector("#d138-s2").onclick = () => { s2 ^= 1; render(); };
   container.querySelector("#d138-s3").onclick = () => { s3 ^= 1; render(); };
   container.querySelector("#d138-a2").onclick = () => { a2 ^= 1; render(); };
   container.querySelector("#d138-a1").onclick = () => { a1 ^= 1; render(); };
   container.querySelector("#d138-a0").onclick = () => { a0 ^= 1; render(); };
+  container.querySelectorAll(".d138-pre").forEach(b => {
+    b.onclick = () => { hooked.clear(); b.dataset.m.split(",").map(Number).forEach(x => hooked.add(x)); render(); };
+  });
+  container.querySelector("#d148-ei").onclick = () => { ei ^= 1; render(); };
+  container.querySelector("#d148-rst").onclick = () => { req.fill(1); render(); };
   render();
 };
 
@@ -418,9 +557,9 @@ window.WIDGETS["w-lec7-mux"] = function (container) {
         </table>
       </div>
       <div class="w-panel">
-        <strong>② 74HC151 实时选通结果（S'=0 有效）</strong>
-        <div id="mux-wire" class="mono" style="margin:10px 0;padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);"></div>
-        <div class="muted">选址线 A₂A₁A₀ 接高三位 (A,B,C)，第四位变量 D 降维放进数据端 D₀~D₇，1 颗芯片轻松搞定 4 变量函数！</div>
+        <strong>② 74HC151 芯片真实接线图（S'=0 有效）</strong>
+        <div class="scroll-x" id="mux-svg" style="margin:6px 0;"></div>
+        <div id="mux-wire" class="mono" style="padding:8px;border-radius:8px;background:var(--bg);border:1px solid var(--border);"></div>
       </div>
     </div>
   `;
@@ -464,10 +603,40 @@ window.WIDGETS["w-lec7-mux"] = function (container) {
     const chosenRule = diRules[sel];
     const yOut = chosenRule === "0" ? 0 : (chosenRule === "1" ? 1 : (chosenRule === "D" ? D : (D ^ 1)));
     const expected = mset.has((sel << 1) | D) ? 1 : 0;
+    const selY = 26 + sel * 19;
+    let dPins = "";
+    for (let i = 0; i < 8; i++) {
+      const py = 26 + i * 19, act = i === sel, w = diRules[i];
+      const col = act ? "var(--primary)" : (w === "1" ? "var(--success)" : (w === "0" ? "var(--muted)" : "var(--warning)"));
+      dPins += `<text x="58" y="${py+4}" text-anchor="end" fill="${col}" font-size="10" font-weight="700">${w}</text>
+        <line x1="62" y1="${py}" x2="108" y2="${py}" stroke="${col}" stroke-width="${act?2.8:1.6}"/>
+        <text x="114" y="${py+4}" fill="${act?'var(--primary)':'var(--text)'}" font-size="10" font-weight="${act?'800':'600'}">D${i}</text>`;
+    }
+    container.querySelector("#mux-svg").innerHTML = `
+      <svg width="350" height="214" viewBox="0 0 350 214" style="display:block;margin:0 auto;" class="mono">
+        ${dPins}
+        <rect x="108" y="12" width="144" height="164" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2.2"/>
+        <text x="196" y="34" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="800">74HC151</text>
+        <circle cx="136" cy="${selY}" r="4" fill="var(--primary)"/>
+        <line x1="136" y1="${selY}" x2="236" y2="88" stroke="var(--primary)" stroke-width="2.8" stroke-dasharray="4 3"/>
+        <circle cx="236" cy="88" r="4" fill="var(--success)"/>
+        <line x1="252" y1="88" x2="296" y2="88" stroke="${yOut?'var(--success)':'var(--muted)'}" stroke-width="3"/>
+        <text x="302" y="92" fill="${yOut?'var(--success)':'var(--text)'}" font-size="12" font-weight="800">Y=${yOut}</text>
+        <circle cx="256" cy="128" r="4" fill="var(--surface)" stroke="var(--muted)" stroke-width="2"/>
+        <line x1="260" y1="128" x2="296" y2="128" stroke="var(--muted)" stroke-width="2"/>
+        <text x="302" y="132" fill="var(--muted)" font-size="11">W=${yOut^1}</text>
+        <line x1="132" y1="176" x2="132" y2="194" stroke="${A?'var(--primary)':'var(--muted)'}" stroke-width="2"/>
+        <text x="132" y="206" text-anchor="middle" fill="var(--text)" font-size="10">A₂=${A}</text>
+        <line x1="168" y1="176" x2="168" y2="194" stroke="${B?'var(--primary)':'var(--muted)'}" stroke-width="2"/>
+        <text x="168" y="206" text-anchor="middle" fill="var(--text)" font-size="10">A₁=${B}</text>
+        <line x1="204" y1="176" x2="204" y2="194" stroke="${C?'var(--primary)':'var(--muted)'}" stroke-width="2"/>
+        <text x="204" y="206" text-anchor="middle" fill="var(--text)" font-size="10">A₀=${C}</text>
+        <circle cx="238" cy="180" r="3.5" fill="var(--surface)" stroke="var(--success)" stroke-width="2"/>
+        <line x1="238" y1="184" x2="238" y2="194" stroke="var(--success)" stroke-width="2"/>
+        <text x="238" y="206" text-anchor="middle" fill="var(--success)" font-size="10">S'=0</text>
+      </svg>`;
     container.querySelector("#mux-wire").innerHTML = `
-      <div>函数：<strong>${presets[pidx].name}</strong></div>
-      <div style="margin-top:6px;">地址 A₂A₁A₀ = ${A}${B}${C} → 选中通道 <strong style="color:var(--core);">D<sub>${sel}</sub> = ${chosenRule}</strong></div>
-      <div style="margin-top:6px;">代入 D = ${D} → MUX 输出 <strong style="color:var(--success);font-size:16px;">Y = ${yOut}</strong>（与原真值表值 ${expected} 一致 ✅）</div>
+      <div>地址 A₂A₁A₀ = ${A}${B}${C} → 选中 <strong style="color:var(--core);">D<sub>${sel}</sub> = ${chosenRule}</strong>，代入 D=${D} → <strong style="color:var(--success);">Y = ${yOut}</strong>（校验 ${expected} ✅）</div>
     `;
   }
 
@@ -494,11 +663,14 @@ window.WIDGETS["w-lec8-ff"] = function (container) {
         <span class="muted">点击下方第 1~8 拍色块可反转输入波形！</span>
       </div>
     </div>
+    <div class="w-grid-2" style="margin-bottom:8px;">
+      <div class="w-panel scroll-x" id="ff-symbol"></div>
+      <div class="w-panel" id="ff-desc" style="display:flex;align-items:center;"></div>
+    </div>
     <div class="w-panel scroll-x">
       <div id="ff-wave"></div>
       <div id="ff-in-btns" class="w-row" style="margin-top:8px;"></div>
     </div>
-    <div id="ff-desc" class="muted" style="margin-top:6px;"></div>
   `;
 
   const typeMeta = {
@@ -547,7 +719,38 @@ window.WIDGETS["w-lec8-ff"] = function (container) {
   function render() {
     Array.from(tbox.children).forEach((b, idx) => b.classList.toggle("active", Object.keys(typeMeta)[idx] === ffType));
     container.querySelector("#ff-q0").textContent = `初态 Q₀ = ${initQ}`;
-    container.querySelector("#ff-desc").textContent = typeMeta[ffType].desc;
+    container.querySelector("#ff-desc").innerHTML = `<div><strong>符号识别要点：</strong>${typeMeta[ffType].desc}</div>`;
+
+    const isFall = ffType === "JK_FALL", isLatch = ffType === "D_LATCH", isJKMode = ffType === "JK_FALL";
+    const symTitle = { D_RISE: "74HC74 D触发器", D_LATCH: "D锁存器(无三角)", JK_FALL: "JK触发器(圆圈下降沿)", T_RISE: "T触发器" }[ffType];
+    const leftPins = isJKMode
+      ? `<line x1="26" y1="36" x2="72" y2="36" stroke="var(--primary)" stroke-width="2.2"/><text x="12" y="40" fill="var(--primary)" font-size="12" font-weight="800">J</text><text x="80" y="40" fill="var(--text)" font-size="11">J</text>
+         <line x1="26" y1="88" x2="72" y2="88" stroke="var(--warning)" stroke-width="2.2"/><text x="12" y="92" fill="var(--warning)" font-size="12" font-weight="800">K</text><text x="80" y="92" fill="var(--text)" font-size="11">K</text>`
+      : `<line x1="26" y1="40" x2="72" y2="40" stroke="var(--primary)" stroke-width="2.2"/><text x="12" y="44" fill="var(--primary)" font-size="12" font-weight="800">${ffType==="T_RISE"?"T":"D"}</text><text x="80" y="44" fill="var(--text)" font-size="11">${ffType==="T_RISE"?"T":"D"}</text>`;
+    const clkPin = isLatch
+      ? `<line x1="26" y1="84" x2="72" y2="84" stroke="var(--muted)" stroke-width="2.2"/><text x="10" y="88" fill="var(--muted)" font-size="11" font-weight="700">E</text><text x="80" y="88" fill="var(--text)" font-size="11">E(电平)</text>`
+      : `<line x1="26" y1="62" x2="${isFall?63:72}" y2="62" stroke="var(--warning)" stroke-width="2.2"/>
+         ${isFall ? `<circle cx="67" cy="62" r="4.5" fill="var(--surface)" stroke="var(--warning)" stroke-width="2"/>` : ""}
+         <polygon points="72,56 82,62 72,68" fill="none" stroke="var(--text)" stroke-width="1.8"/>
+         <text x="6" y="66" fill="var(--warning)" font-size="11" font-weight="700">CP</text>`;
+    const asyncPins = ffType === "D_RISE"
+      ? `<circle cx="116" cy="18" r="3.5" fill="var(--surface)" stroke="var(--danger)" stroke-width="1.8"/><line x1="116" y1="6" x2="116" y2="14" stroke="var(--danger)" stroke-width="1.8"/><text x="122" y="13" fill="var(--danger)" font-size="9">SD'</text>
+         <circle cx="116" cy="108" r="3.5" fill="var(--surface)" stroke="var(--danger)" stroke-width="1.8"/><line x1="116" y1="112" x2="116" y2="120" stroke="var(--danger)" stroke-width="1.8"/><text x="122" y="119" fill="var(--danger)" font-size="9">RD'</text>`
+      : "";
+    container.querySelector("#ff-symbol").innerHTML = `
+      <svg width="240" height="126" viewBox="0 0 240 126" style="display:block;margin:0 auto;" class="mono">
+        ${leftPins}${clkPin}${asyncPins}
+        <rect x="72" y="22" width="88" height="82" rx="6" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="2.2"/>
+        <text x="116" y="119" text-anchor="middle" fill="var(--muted)" font-size="9">${ffType==="D_RISE"?"":symTitle}</text>
+        <text x="116" y="67" text-anchor="middle" fill="var(--text)" font-size="10" font-weight="800">${ffType==="D_RISE"?"D-FF":symTitle.split("(")[0]}</text>
+        <text x="152" y="44" text-anchor="end" fill="var(--text)" font-size="11">Q</text>
+        <line x1="160" y1="40" x2="206" y2="40" stroke="var(--success)" stroke-width="2.6"/>
+        <text x="212" y="44" fill="var(--success)" font-size="11" font-weight="800">Q</text>
+        <text x="152" y="88" text-anchor="end" fill="var(--text)" font-size="11">Q</text>
+        <circle cx="164" cy="84" r="4" fill="var(--surface)" stroke="var(--muted)" stroke-width="2"/>
+        <line x1="168" y1="84" x2="206" y2="84" stroke="var(--muted)" stroke-width="2"/>
+        <text x="212" y="88" fill="var(--muted)" font-size="11">Q'</text>
+      </svg>`;
 
     const { cp, q } = computeQ();
     const stepW = 48, padL = 56, w = padL + 8 * stepW + 16;
