@@ -973,7 +973,7 @@ window.WIDGETS["w-lec7-msi"] = function (container) {
         <text x="241" y="84" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="800">74HC85</text>
         <text x="241" y="102" text-anchor="middle" fill="var(--muted)" font-size="11">4位数值比较器</text>
         <text x="241" y="122" text-anchor="middle" fill="var(--primary)" font-size="11" font-weight="700">A=${cmpA}(${bA}) vs B=${cmpB}(${bB})</text>
-        ${[{lbl:"F(A>B)",val:fGt,y:52},{lbl:"F(A=B)",val:fEq,y:96},{lbl:"F(A<B)",val:fLt,y:140}].map(r => `
+        ${[{lbl:"F(A&gt;B)",val:fGt,y:52},{lbl:"F(A=B)",val:fEq,y:96},{lbl:"F(A&lt;B)",val:fLt,y:140}].map(r => `
           <text x="326" y="${r.y+4}" text-anchor="end" fill="var(--text)" font-size="10">${r.lbl}</text>
           <line x1="334" y1="${r.y}" x2="416" y2="${r.y}" stroke="${r.val?'var(--success)':'var(--border)'}" stroke-width="${r.val?3:1.6}"/>
           <circle cx="436" cy="${r.y}" r="14" fill="${r.val?'var(--success)':'var(--bg)'}" stroke="${r.val?'var(--success)':'var(--border)'}" stroke-width="2"/>
