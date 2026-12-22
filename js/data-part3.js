@@ -74,7 +74,7 @@ window.LECTURES.push(
         hint: "D 触发器最简单：Q⁺ = D！注意一定要把 000~111 全部 8 个状态算完，不要算到 100 就停了！",
         steps: [
           { t: "第 1 步：写驱动方程与状态方程", body: "因为 D 触发器特性方程为 <code>Q<sup>n+1</sup> = D</code>，直接代入得状态方程：<br>• <code>Q₂<sup>n+1</sup> = Q₁Q₀</code><br>• <code>Q₁<sup>n+1</sup> = Q₁ ⊕ Q₀</code><br>• <code>Q₀<sup>n+1</sup> = Q₂'Q₀'</code><br>• 输出：<code>Z = Q₂Q₀'</code>" },
-          { t: "第 2 步：列全状态转换表（必须写齐 000~111 共 8 个状态！）", body: "代入 <code>Q₂Q₁Q₀</code> 计算次态 <code>Q₂⁺Q₁⁺Q₀⁺</code>：<br>• <code>000 → 001 (Z=0)</code><br>• <code>001 → 010 (Z=0)</code><br>• <code>010 → 011 (Z=0)</code><br>• <code>011 → 100 (Z=0)</code><br>• <code>100 → 000 (Z=1)</code><br>• <code>101 → 010</code>（无效态）<br>• <code>110 → 001</code>（无效态）<br>• <code>111 → 100</code>（无效态，Q₂⁺=1·1=1, Q₁⁺=1⊕1=0, Q₀⁺=0·0=0）" },
+          { t: "第 2 步：列全状态转换表（必须写齐 000~111 共 8 个状态！）", body: "代入 <code>Q₂Q₁Q₀</code> 计算次态 <code>Q₂⁺Q₁⁺Q₀⁺</code>：<br>• <code>000 → 001 (Z=0)</code><br>• <code>001 → 010 (Z=0)</code><br>• <code>010 → 011 (Z=0)</code><br>• <code>011 → 100 (Z=0)</code><br>• <code>100 → 000 (Z=1)</code><br>• <code>101 → 010</code>（无效态）<br>• <code>110 → 010</code>（无效态，Q₂⁺=1·0=0, Q₁⁺=1⊕0=1, Q₀⁺=0·1=0）<br>• <code>111 → 100</code>（无效态，Q₂⁺=1·1=1, Q₁⁺=1⊕1=0, Q₀⁺=0·0=0）" },
           { t: "第 3 步：判功能 + 检查自启动（必拿满分句）", body: "• <strong>逻辑功能</strong>：这是一个<strong>带进位输出 Z 的同步五进制（模5）加法计数器</strong>（按 8421 BCD 码 000~100 循环，在 100 时输出进位信号 Z=1）。<br>• <strong>自启动检查</strong>：所有无效状态 <code>101→010</code>、<code>110→001</code>、<code>111→100</code> 经 1 个 CP 后全部进入有效主循环 <code>000→001→010→011→100→000</code>，故<strong>能自启动</strong>！" }
         ],
         rubric: "🎯 阅卷采分点：111 的次态很容易错算成 000（实际上 Q₂⁺=Q₁Q₀=1·1=1，次态是 100），但 100 本身就在主循环里，依然能自启动！"

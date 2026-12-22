@@ -3,11 +3,13 @@
   const lectures = (window.LECTURES || []).slice().sort((a, b) => a.id - b.id);
   const widgets = window.WIDGETS || {};
   const rules = window.EXAM_RULES || { notation: [], ch4Checklist: [], ch6Checklist: [] };
+  const sprint = window.EXAM_SPRINT || null;
 
   let state = loadState();
   let filterMode = "all"; // "all" | "core"
   let searchQuery = "";
   let activeTimers = [];
+  let sprintTab = "scope"; // "scope" | "exp" | "tpl" | "mock"
 
   function defaultState() {
     return {
@@ -15,7 +17,8 @@
       completed: [],
       quizAnswers: {}, // { "1-0": chosenIdx }
       mistakes: [],    // [{ key: "1-0", lecId: 1, qIdx: 0, chosen: 2 }]
-      savedBigProblems: [] // ["6-0", "9-2"]
+      savedBigProblems: [], // ["6-0", "9-2"]
+      sprintDone: [] // ["m1", "m2", ...]
     };
   }
 
@@ -129,11 +132,23 @@
           <div>
             <span class="badge badge-core">🔥 考纲重点突出：第4章 &amp; 第6章</span>
             <h1>《数字电子技术基础（康华光第6版）》全书交互私教</h1>
-            <p class="muted" style="margin:0;">零门槛生活类比 + 18 个实时可动手交互动画 + 随堂自测与专属错题本。专为手机、iPad 与桌面端打造，离线也能秒开。</p>
+            <p class="muted" style="margin:0;">零门槛生活类比 + 实时可动手交互动画 + 随堂自测与专属错题本。专为手机、iPad 与桌面端打造，离线也能秒开。</p>
           </div>
           <button class="btn btn-primary" id="ov-start">${doneCount === 0 ? "从第 1 讲开始 →" : "继续学习 →"}</button>
         </div>
       </section>
+
+      ${sprint ? `
+      <section class="sprint-banner">
+        <div class="w-between">
+          <div>
+            <span class="badge badge-ext">🎯 12月21日老师划重点定制</span>
+            <h2 style="margin:6px 0 4px;font-size:18px;">${sprint.title}</h2>
+            <div class="muted" style="font-size:13px;">删掉 Ch7~10 不考内容 · 补齐 138/151/85 扩展动画 · 固化 Ch6 满分板书 · 含 <strong>100 分全真押题卷（7大题）</strong></div>
+          </div>
+          <button class="btn btn-warn" id="ov-sprint-btn">进入周四冲刺包 →</button>
+        </div>
+      </section>` : ""}
 
       <section class="card">
         <div class="w-between" style="margin-bottom:10px;">
@@ -198,6 +213,8 @@
       go(`lecture-${next.id}`);
     };
     main.querySelector("#ov-core-tab").onclick = () => go("core");
+    const sbBtn = main.querySelector("#ov-sprint-btn");
+    if (sbBtn) sbBtn.onclick = () => go("sprint");
     main.querySelectorAll("[data-go-lec]").forEach(el => {
       el.onclick = () => go(`lecture-${el.dataset.goLec}`);
     });
@@ -596,6 +613,147 @@
     }
   }
 
+  function renderSprintPage(main) {
+    if (!sprint) {
+      main.innerHTML = `<section class="card">冲刺包数据未加载。</section>`;
+      return;
+    }
+    const doneIds = state.sprintDone || [];
+    const mockState = sprint.mockExam.map(() => ({ hint: false, shown: 0 }));
+
+    function paint() {
+      const doneNow = (state.sprintDone || []).length;
+      main.innerHTML = `
+        <section class="sprint-banner">
+          <div class="w-between">
+            <div>
+              <span class="badge badge-ext">🎯 周四考前专项冲刺</span>
+              <h1 style="margin:6px 0 4px;font-size:21px;">${sprint.title}</h1>
+              <p class="muted" style="margin:0;font-size:13px;">${sprint.subtitle}</p>
+            </div>
+            <span class="badge badge-done">押题已掌握 ${doneNow} / ${sprint.mockExam.length} 题</span>
+          </div>
+        </section>
+
+        <div class="sprint-tabs">
+          <button class="sprint-tab ${sprintTab === 'scope' ? 'active' : ''}" data-spt="scope">📋 考纲红线与减负</button>
+          <button class="sprint-tab ${sprintTab === 'exp' ? 'active' : ''}" data-spt="exp">🔬 Ch4 扩展动画</button>
+          <button class="sprint-tab ${sprintTab === 'tpl' ? 'active' : ''}" data-spt="tpl">📝 Ch6 满分板书</button>
+          <button class="sprint-tab ${sprintTab === 'mock' ? 'active' : ''}" data-spt="mock">🏆 100分全真押题卷</button>
+        </div>
+
+        <div id="sprint-body"></div>
+      `;
+
+      main.querySelectorAll("[data-spt]").forEach(b => {
+        b.onclick = () => { sprintTab = b.dataset.spt; paint(); };
+      });
+
+      const body = main.querySelector("#sprint-body");
+      if (sprintTab === "scope") {
+        body.innerHTML = `
+          <div class="grid-2">
+            <section class="card" style="border-left:4px solid var(--core);">
+              <h2 style="margin:0 0 8px;font-size:17px;">🔥 老师划重点 &amp; 阅卷红线</h2>
+              <ul class="clean-list">${sprint.scope.mustDo.map(x => `<li>${x}</li>`).join("")}</ul>
+            </section>
+            <section class="card" style="border-left:4px solid var(--success);">
+              <h2 style="margin:0 0 8px;font-size:17px;">✂️ 战略大减负（彻底不用看！）</h2>
+              <ul class="clean-list">${sprint.scope.skipList.map(x => `<li>${x}</li>`).join("")}</ul>
+            </section>
+          </div>
+          <section class="card" style="margin-top:14px;">
+            <h2 style="margin:0 0 10px;font-size:17px;">✅ 周四必考核心知识点对账表</h2>
+            <div class="scroll-x">
+              <table class="data-table" style="text-align:left;">
+                <thead><tr><th style="width:150px;">核心模块</th><th>老师录音点名必会内容</th></tr></thead>
+                <tbody>
+                  ${sprint.scope.checklist.map(r => `<tr><td style="font-weight:700;text-align:left;">${r.area}</td><td style="text-align:left;">${r.items}</td></tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>`;
+      } else if (sprintTab === "exp") {
+        body.innerHTML = `
+          <section class="card">
+            <h2 style="margin:0 0 6px;font-size:17px;">🔬 Ch4 三大老师点名扩展缺口 · 实时芯片连线实验室</h2>
+            <p class="muted" style="margin:0 0 10px;">涵盖 74HC138 扩 4-16 &amp; 改 1-8 数据分配器、74HC151 字/位扩展、74HC85 串联 40ns vs 并联 20ns。</p>
+            <div class="widget-shell">
+              <div class="widget-head"><span>⚡ 交互扩展仿真台</span><span class="muted">切换顶部标签与电平开关</span></div>
+              <div class="widget-body" id="mount-sprint-exp"></div>
+            </div>
+          </section>`;
+        if (widgets["w-sprint-ch4-exp"]) {
+          widgets["w-sprint-ch4-exp"](body.querySelector("#mount-sprint-exp"), widgetHelpers);
+        }
+      } else if (sprintTab === "tpl") {
+        body.innerHTML = sprint.ch6Templates.map(t => `
+          <section class="card" style="border-left:4px solid var(--primary);margin-bottom:14px;">
+            <div class="w-between" style="margin-bottom:8px;">
+              <h2 style="margin:0;font-size:16px;">${t.title}</h2>
+              <span class="badge badge-base">${t.badge}</span>
+            </div>
+            <ul class="clean-list">${t.steps.map(s => `<li>${s}</li>`).join("")}</ul>
+          </section>`).join("");
+      } else {
+        body.innerHTML = `<section class="card"><div class="w-between" style="margin-bottom:10px;"><h2 style="margin:0;font-size:17px;">🏆 2026 周四数电 100 分全真押题卷（7 大题）</h2><span class="muted">建议先在纸上写完过程，再逐步核对采分点</span></div><div id="mock-list"></div></section>`;
+        const listEl = body.querySelector("#mock-list");
+        function renderMock() {
+          const saved = state.sprintDone || [];
+          listEl.innerHTML = sprint.mockExam.map((q, qi) => {
+            const st = mockState[qi];
+            const isOk = saved.includes(q.id);
+            const tot = q.steps.length;
+            return `
+              <div class="big-problem-card is-core-bp">
+                <div class="w-between">
+                  <strong style="font-size:15px;">${q.title}</strong>
+                  <span class="badge badge-core">${q.tag}</span>
+                </div>
+                <div class="bp-stem">${q.stem}</div>
+                <div class="w-row" style="margin-top:8px;">
+                  <button class="btn btn-sm" data-mk-hint="${qi}">${st.hint ? "隐藏提示" : "💡 提示"}</button>
+                  <button class="btn btn-sm btn-primary" data-mk-next="${qi}" ${st.shown >= tot ? "disabled" : ""}>下一步采分步骤 (${st.shown}/${tot})</button>
+                  <button class="btn btn-sm" data-mk-all="${qi}">${st.shown >= tot ? "收起解析" : "展开全部满分过程"}</button>
+                  <button class="btn btn-sm ${isOk ? 'btn-success' : 'btn-sec'}" data-mk-done="${q.id}">${isOk ? "✅ 已掌握" : "标为已掌握"}</button>
+                </div>
+                ${st.hint ? `<div class="bp-hint"><strong>💡 思路提示：</strong>${q.hint}</div>` : ""}
+                ${st.shown > 0 ? `
+                  <div class="bp-steps">
+                    ${q.steps.slice(0, st.shown).map(s => `<div class="bp-step"><div class="bp-step-title">${s.t}</div><div>${s.body}</div></div>`).join("")}
+                    ${st.shown >= tot && q.rubric ? `<div class="bp-rubric"><strong>🎯 阅卷采分点：</strong>${q.rubric}</div>` : ""}
+                  </div>` : ""}
+              </div>`;
+          }).join("");
+
+          listEl.querySelectorAll("[data-mk-hint]").forEach(b => {
+            b.onclick = () => { const i = Number(b.dataset.mkHint); mockState[i].hint = !mockState[i].hint; renderMock(); };
+          });
+          listEl.querySelectorAll("[data-mk-next]").forEach(b => {
+            b.onclick = () => { const i = Number(b.dataset.mkNext); mockState[i].shown = Math.min(sprint.mockExam[i].steps.length, mockState[i].shown + 1); renderMock(); };
+          });
+          listEl.querySelectorAll("[data-mk-all]").forEach(b => {
+            b.onclick = () => { const i = Number(b.dataset.mkAll); const tot = sprint.mockExam[i].steps.length; mockState[i].shown = mockState[i].shown >= tot ? 0 : tot; renderMock(); };
+          });
+          listEl.querySelectorAll("[data-mk-done]").forEach(b => {
+            b.onclick = () => {
+              const id = b.dataset.mkDone;
+              state.sprintDone = state.sprintDone || [];
+              if (state.sprintDone.includes(id)) state.sprintDone = state.sprintDone.filter(x => x !== id);
+              else state.sprintDone.push(id);
+              saveState();
+              renderMock();
+              const badge = main.querySelector(".sprint-banner .badge-done");
+              if (badge) badge.textContent = `押题已掌握 ${state.sprintDone.length} / ${sprint.mockExam.length} 题`;
+            };
+          });
+        }
+        renderMock();
+      }
+    }
+    paint();
+  }
+
   function renderAll() {
     clearAllTimers();
     const route = currentRoute();
@@ -606,6 +764,8 @@
     if (m) {
       const lec = lectures.find(l => l.id === Number(m[1])) || lectures[0];
       renderLecture(main, lec);
+    } else if (route === "sprint") {
+      renderSprintPage(main);
     } else if (route === "core") {
       renderCorePage(main);
     } else if (route === "mistakes") {

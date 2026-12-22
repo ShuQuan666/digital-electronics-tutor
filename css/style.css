@@ -125,6 +125,36 @@ pre {
 .nav-pill.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
 .nav-pill.nav-core { border-color: var(--core); color: var(--core); background: var(--core-soft); }
 .nav-pill.nav-core.active { background: var(--core); color: #fff; }
+.nav-pill.nav-sprint { border-color: var(--warning); color: var(--warning); background: var(--warning-soft); }
+.nav-pill.nav-sprint.active { background: var(--warning); color: #fff; }
+.sprint-banner {
+  background: linear-gradient(135deg, var(--warning-soft), var(--core-soft));
+  border: 2px solid var(--warning);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.sprint-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.sprint-tab {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 38px;
+}
+.sprint-tab.active {
+  background: var(--warning);
+  color: #fff;
+  border-color: var(--warning);
+}
 .pill-count {
   background: var(--danger);
   color: #fff;
