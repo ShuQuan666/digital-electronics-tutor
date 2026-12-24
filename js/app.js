@@ -631,7 +631,10 @@
               <h1 style="margin:6px 0 4px;font-size:21px;">${sprint.title}</h1>
               <p class="muted" style="margin:0;font-size:13px;">${sprint.subtitle}</p>
             </div>
-            <span class="badge badge-done">押题已掌握 ${doneNow} / ${sprint.mockExam.length} 题</span>
+            <div class="w-row">
+              <a class="btn btn-primary" href="exam-cheatsheet.pdf" target="_blank" download="数电考前小题记背点_地大期末版.pdf">📄 打开 / 下载 A4 小题记背 PDF</a>
+              <span class="badge badge-done">押题已掌握 ${doneNow} / ${sprint.mockExam.length} 题</span>
+            </div>
           </div>
         </section>
 
